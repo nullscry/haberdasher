@@ -11,10 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Install ansible-lint and the collections the roles use
-        run: |
-          uv tool install ansible-lint
-          ansible-galaxy collection install community.general
+      - run: uv tool install ansible-lint
+      # Also syntax-checks the playbook; installs the collections in
+      # requirements.yml first.
       - run: ansible-lint
-      - run: ansible-playbook -i inventory.yml site.yml --syntax-check
       - run: shellcheck bootstrap.sh

@@ -1,0 +1,5 @@
+# Collections the roles use. bootstrap.sh installs them from Fedora's
+# packages; elsewhere: ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: community.general
+    version: ">=10.0.0"
