@@ -48,10 +48,17 @@
     follow: false
   register: _bashrc
 
-- name: Shell setup in a plain ~/.bashrc
+- name: Remove the shell block written under the project's old name
   ansible.builtin.blockinfile:
     path: "{{ target_home }}/.bashrc"
     marker: "# {mark} fedora_post_install"
+    state: absent
+  when: _bashrc.stat.exists and not (_bashrc.stat.islnk | default(false))
+
+- name: Shell setup in a plain ~/.bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ target_home }}/.bashrc"
+    marker: "# {mark} haberdasher"
     block: |
       . "$HOME/.cargo/env"
       eval "$(starship init bash)"

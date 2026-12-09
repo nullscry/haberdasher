@@ -1,4 +1,4 @@
-# fedora_post_install
+# haberdasher
 
 System-level setup for a fresh **Fedora** install: drivers, codecs, gaming +
 dev stacks, QoL tweaks. An **Ansible** playbook, run locally. Public repo
@@ -10,7 +10,7 @@ Maintainer-specific notes, if present, are in `CLAUDE.local.md` (gitignored).
 ## Public vs private
 Nothing machine- or person-specific goes in this repo: no hostnames,
 hardware models, monitor names, country/ISP workarounds, personal paths or
-game names. Those live in the private overlay (`~/.config/fedora_post_install/`
+game names. Those live in the private overlay (`~/.config/haberdasher/`, old name `~/.config/fedora_post_install/`,
 or `$PRIVATE_DIR`): `inventory.yml`, `host_vars/`, and an optional `local.yml`
 playbook with its own `roles/`. `examples/private/` shows the shape.
 

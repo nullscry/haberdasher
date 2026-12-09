@@ -1,4 +1,4 @@
-# Copy examples/private/ to ~/.config/fedora_post_install/ (or keep it in your
+# Copy examples/private/ to ~/.config/haberdasher/ (or keep it in your
 # own dotfiles and link it there). Host names are your machines' hostnames;
 # the group must stay `workstations`.
 all:

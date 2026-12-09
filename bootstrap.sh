@@ -10,8 +10,9 @@
 # Any other arguments go straight to ansible-playbook.
 #
 # Your own machines: put an inventory.yml (+ host_vars/, and optionally a
-# local.yml playbook with its roles/) in ~/.config/fedora_post_install/, or
+# local.yml playbook with its roles/) in ~/.config/haberdasher/, or
 # point PRIVATE_DIR at another folder. See examples/private/.
+# (~/.config/fedora_post_install/, the folder's old name, still works.)
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -26,7 +27,12 @@ if [ ! -t 0 ]; then
     exit 1
 fi
 
-private="${PRIVATE_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fedora_post_install}"
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+private="${PRIVATE_DIR:-$config/haberdasher}"
+# Fall back to the folder used before the project was renamed.
+if [ -z "${PRIVATE_DIR:-}" ] && [ ! -e "$private" ] && [ -e "$config/fedora_post_install" ]; then
+    private="$config/fedora_post_install"
+fi
 host="${HOST:-$(hostname -s)}"
 playbooks=(site.yml)
 if [ -f "$private/inventory.yml" ] && grep -qE "^ +${host}:" "$private/inventory.yml"; then

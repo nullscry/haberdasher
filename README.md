@@ -1,4 +1,6 @@
-# Fedora Post-Install Setup
+# haberdasher
+
+*A haberdasher makes and fits hats. This one fits a Fedora.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Fedora Version](https://img.shields.io/badge/Fedora-42+-blue.svg)](https://getfedora.org/)
@@ -6,15 +8,15 @@
 
 I have been trying different linux distros in the past years and found myself coming back to Fedora a few times until I finally settled with it for my daily driver. I wanted to automate things I did after the initial installation, so here it is:
 
-An Ansible playbook that takes a fresh Fedora install (Workstation, KDE or another spin) to a gaming, development and multimedia setup: drivers, codecs, gaming tools, development tools and a few quality-of-life tweaks. Run it again at any time: it only changes what is missing or has drifted, and `--check --diff` shows what that is without changing anything.
+haberdasher tailors a fresh Fedora install (Workstation, KDE or another spin) into a gaming, development and multimedia workstation. It's an Ansible playbook that fits itself to the hardware it finds: drivers, codecs, gaming tools, development tools and a few quality-of-life tweaks. Run it again at any time: it only changes what is missing or has drifted, and `--check --diff` shows what that is without changing anything.
 
 This repo only handles the **system-level** setup. Personal dotfiles (shell, terminal, KDE config, etc.) live in a separate repo and are managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
 ## Usage
 
 ```bash
-git clone https://github.com/nullscry/fedora_post_install.git
-cd fedora_post_install
+git clone https://github.com/nullscry/haberdasher.git
+cd haberdasher
 ./bootstrap.sh --tags all,upgrade
 ```
 
@@ -81,10 +83,10 @@ Off by default. Turn them on in your machine's host_vars (see below) or with `-e
 
 Without any setup, the playbook runs as `generic`: the defaults plus hardware detection, without changing the hostname.
 
-Per-machine settings stay out of this repo, in `~/.config/fedora_post_install/` (or the folder in `PRIVATE_DIR`), so you can keep them in your own private dotfiles:
+Per-machine settings stay out of this repo, in `~/.config/haberdasher/` (or the folder in `PRIVATE_DIR`; the old name `~/.config/fedora_post_install/` also works), so you can keep them in your own private dotfiles:
 
 ```
-~/.config/fedora_post_install/
+~/.config/haberdasher/
 ├── inventory.yml          # your hostnames, under the `workstations` group
 ├── host_vars/<host>.yml   # overrides of group_vars/all.yml for that machine
 ├── local.yml              # optional: your own extra tasks, run after site.yml

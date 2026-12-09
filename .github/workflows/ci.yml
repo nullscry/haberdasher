@@ -1,0 +1,20 @@
+name: Continuous integration
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint and syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install ansible-lint and the collections the roles use
+        run: |
+          uv tool install ansible-lint
+          ansible-galaxy collection install community.general
+      - run: ansible-lint
+      - run: ansible-playbook -i inventory.yml site.yml --syntax-check
+      - run: shellcheck bootstrap.sh
