@@ -1,0 +1,11 @@
+# Default inventory: one generic machine, set up from group_vars/all.yml plus
+# hardware detection. For your own machines, keep a private inventory with
+# host_vars next to it in ~/.config/fedora_post_install/ (see
+# examples/private/); bootstrap.sh uses it when it exists.
+all:
+  children:
+    workstations:
+      vars:
+        ansible_connection: local
+      hosts:
+        generic:

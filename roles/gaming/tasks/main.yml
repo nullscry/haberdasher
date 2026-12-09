@@ -1,0 +1,145 @@
+- name: Gaming packages (Steam, Wine, Proton tools, MangoHud, gamescope)
+  ansible.builtin.dnf:
+    name: "{{ gaming_packages }}"
+    state: present
+
+- name: Controller access for Steam Input (input group)
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+    groups: input
+    append: true
+
+# Fetched once (get_url never re-downloads an existing file); the stat keeps
+# --check from reporting it as changed on every run.
+- name: Steam Input udev rules - check
+  ansible.builtin.stat:
+    path: /etc/udev/rules.d/60-steam-input.rules
+  register: _steam_input_rules
+
+- name: Steam Input udev rules (upstream, newer than steam-devices)
+  when: not _steam_input_rules.stat.exists
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/ValveSoftware/steam-devices/master/60-steam-input.rules
+    dest: /etc/udev/rules.d/60-steam-input.rules
+    mode: "0644"
+
+# Lets gamescope raise its own priority. Package updates drop it; re-run after one.
+- name: gamescope CAP_SYS_NICE
+  community.general.capabilities:
+    path: /usr/bin/gamescope
+    capability: cap_sys_nice+eip
+    state: present
+  when: not ansible_check_mode or 'gamescope' in ansible_facts.packages
+
+# Split-lock penalty off (SteamOS/Bazzite default): it stutters some Proton games.
+- name: Split-lock mitigation off
+  ansible.builtin.copy:
+    src: 99-split-lock.conf
+    dest: /etc/sysctl.d/99-split-lock.conf
+    mode: "0644"
+  notify: Apply sysctl
+
+# ntsync: kernel side exposes /dev/ntsync; the env file below makes Proton use it.
+- name: Load ntsync at boot
+  ansible.builtin.copy:
+    content: "ntsync\n"
+    dest: /etc/modules-load.d/ntsync.conf
+    mode: "0644"
+
+- name: Load ntsync now
+  community.general.modprobe:
+    name: ntsync
+    state: present
+
+# Third-party / counterfeit DualShock 4 pads fail L2CAP ERTM negotiation and
+# drop ~1.4s after connecting. ERTM is only used by HID, so turning it off is safe.
+- name: Bluetooth ERTM off (DualShock 4 clones)
+  ansible.builtin.copy:
+    content: "options bluetooth disable_ertm=1\n"
+    dest: /etc/modprobe.d/bluetooth-disable-ertm.conf
+    mode: "0644"
+  notify: Disable ERTM now
+
+# Session environment for every Proton game (Steam + Heroic); read at login.
+- name: Proton environment (~/.config/environment.d)
+  become: false
+  block:
+    - name: environment.d folder
+      ansible.builtin.file:
+        path: "{{ target_home }}/.config/environment.d"
+        state: directory
+        mode: "0755"
+
+    - name: ntsync as Proton's default sync backend
+      ansible.builtin.copy:
+        dest: "{{ target_home }}/.config/environment.d/ntsync.conf"
+        mode: "0644"
+        content: |
+          # Make ntsync the default sync backend for all Proton games (Steam + Heroic).
+          PROTON_USE_NTSYNC=1
+          PROTON_NO_ESYNC=1
+          PROTON_NO_FSYNC=1
+
+    - name: DLSS DLL auto-update (NVIDIA only)
+      ansible.builtin.copy:
+        dest: "{{ target_home }}/.config/environment.d/dlss.conf"
+        mode: "0644"
+        content: |
+          # Auto-update DLSS DLLs to the version shipped with the NVIDIA driver, per
+          # game at launch (Steam + Heroic). DLSS must still be on in each game's menu.
+          PROTON_ENABLE_NGX_UPDATER=1
+      when: has_nvidia
+
+    - name: Per-machine Proton extras (host_vars proton_host_env)
+      ansible.builtin.template:
+        src: proton-host.conf.j2
+        dest: "{{ target_home }}/.config/environment.d/proton-host.conf"
+        mode: "0644"
+      when: proton_host_env | length > 0
+
+    - name: Remove the old names of these files
+      ansible.builtin.file:
+        path: "{{ target_home }}/.config/environment.d/{{ item }}"
+        state: absent
+      loop:
+        - proton-amd.conf   # now proton-host.conf
+        # MangoHud is not session-wide: Heroic sets MANGOHUD=1 in its global
+        # env, Steam games opt in per game (launch options).
+        - mangohud.conf
+
+# Every GE-Proton Heroic downloads shows up in Steam: Steam's compatibilitytools.d
+# IS a link to Heroic's proton folder (each GE version has its own
+# compatibilitytool.vdf; Steam only scans immediate children, so the whole
+# folder must be the link). Valve's Proton lives in steamapps/common, untouched.
+- name: Steam <-> Heroic Proton folder
+  become: false
+  when: steam_heroic_proton_link | bool
+  vars:
+    _heroic_proton: "{{ target_home }}/.config/heroic/tools/proton"
+    _steam_compat: "{{ target_home }}/.local/share/Steam/compatibilitytools.d"
+  block:
+    - name: Heroic proton folder and Steam's parent folder
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: ["{{ _heroic_proton }}", "{{ _steam_compat | dirname }}"]
+
+    - name: Check compatibilitytools.d
+      ansible.builtin.stat:
+        path: "{{ _steam_compat }}"
+        follow: false
+      register: _compat
+
+    - name: Move tools out of a real compatibilitytools.d folder
+      ansible.builtin.shell: |
+        find "{{ _steam_compat }}" -mindepth 1 -maxdepth 1 -exec mv -t "{{ _heroic_proton }}" {} +
+        rmdir "{{ _steam_compat }}"
+      when: _compat.stat.isdir | default(false) and not _compat.stat.islnk
+      changed_when: true
+
+    - name: Link compatibilitytools.d to Heroic's proton folder
+      ansible.builtin.file:
+        src: "{{ _heroic_proton }}"
+        dest: "{{ _steam_compat }}"
+        state: link

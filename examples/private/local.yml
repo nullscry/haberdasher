@@ -1,0 +1,9 @@
+# Optional private playbook: bootstrap.sh runs it after site.yml. Put your own
+# roles in roles/ next to this file.
+- name: Private extras
+  hosts: workstations
+  gather_facts: false
+  tasks:
+    - name: Example
+      ansible.builtin.debug:
+        msg: Private extras for {{ inventory_hostname }}

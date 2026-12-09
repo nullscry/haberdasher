@@ -1,0 +1,25 @@
+# Fedora workstation setup. Entry point: ./bootstrap.sh (see README).
+# Every role can be run on its own:  ./bootstrap.sh --tags gaming
+- name: Fedora workstation
+  hosts: workstations
+  roles:
+    - { role: facts, tags: always }
+    - { role: repos, tags: repos }
+    - { role: codecs, tags: codecs }
+    - { role: network, tags: network }
+    - { role: gpu_nvidia, tags: [gpu, drivers], when: has_nvidia }
+    - { role: gpu_amd, tags: [gpu, drivers], when: has_amd_dgpu }
+    - { role: apps, tags: apps }
+    - { role: user_tools, tags: [dev, user], become: false }
+    - { role: gaming, tags: gaming }
+    - { role: hardware, tags: hardware }
+    - { role: kde, tags: kde, when: is_kde }
+    - { role: ollama, tags: ollama, when: with_ollama | bool }
+    - { role: system_update, tags: [never, upgrade] }
+  post_tasks:
+    - name: Manual steps left
+      ansible.builtin.debug:
+        msg:
+          - "LibreOffice Writer: Tools > Options > View > Icon Theme = Colibre (SVG+Dark)."
+          - "Reboot if drivers, kernel arguments or groups changed above."
+      tags: always

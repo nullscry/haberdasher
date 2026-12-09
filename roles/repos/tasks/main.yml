@@ -1,0 +1,32 @@
+- name: DNF defaults (parallel downloads, keep 2 kernels, ...)
+  ansible.builtin.copy:
+    src: dnf.conf
+    dest: /etc/dnf/dnf.conf
+    mode: "0644"
+
+- name: RPM Fusion free and nonfree
+  ansible.builtin.dnf:
+    name:
+      - "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
+      - "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
+    state: present
+  when: "'rpmfusion-free-release' not in ansible_facts.packages or 'rpmfusion-nonfree-release' not in ansible_facts.packages"
+
+- name: List enabled repositories
+  ansible.builtin.command: dnf repolist --enabled
+  register: _repolist
+  changed_when: false
+  check_mode: false
+
+- name: Enable Cisco's OpenH264 repository
+  ansible.builtin.command: dnf config-manager setopt fedora-cisco-openh264.enabled=1
+  when: _repolist.stdout is not search('(?m)^fedora-cisco-openh264\s')
+  changed_when: true
+
+- name: Flathub
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    enabled: true
+    method: system
+    state: present

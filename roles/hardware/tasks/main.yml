@@ -1,0 +1,96 @@
+# Each step checks for its own device (facts role), so this runs anywhere.
+
+# MediaTek MT7922 (mt7921e driver; matched by chip, not driver): drops and stalls with power saving and ASPM on.
+- name: MT7922 wifi fixes
+  when: has_mt7922
+  block:
+    - name: MT7922 - wifi power saving off
+      ansible.builtin.copy:
+        content: "[connection]\nwifi.powersave = 2\n"
+        dest: /etc/NetworkManager/conf.d/wifi-powersave.conf
+        mode: "0644"
+
+    - name: MT7922 - ASPM off
+      ansible.builtin.copy:
+        content: "options mt7921e disable_aspm=1\n"
+        dest: /etc/modprobe.d/mt7921e.conf
+        mode: "0644"
+      notify: Reload mt7921e
+
+# Logitech MX Vertical: the top "DPI" button (HID++ CID 0xFD) is firmware-trapped
+# and sends no evdev event. logiops remaps it to F12 through uinput (logid.cfg),
+# which, unlike Solaar's XTEST, reaches games reading raw input (e.g. under
+# Proton). The udev rule restarts logid when the mouse wakes from deep sleep,
+# since logid otherwise loses the binding on reconnect.
+- name: Logitech button remap (logiops)
+  when: has_logitech
+  block:
+    - name: logiops
+      ansible.builtin.dnf:
+        name: logiops
+        state: present
+
+    - name: logiops config
+      ansible.builtin.copy:
+        src: logid.cfg
+        dest: /etc/logid.cfg
+        mode: "0644"
+      notify: Restart logid
+
+    - name: Rebind logid on mouse wake
+      ansible.builtin.copy:
+        src: 99-logid-rebind.rules
+        dest: /etc/udev/rules.d/99-logid-rebind.rules
+        mode: "0644"
+      notify: Reload udev
+
+    - name: logid service
+      ansible.builtin.systemd_service:
+        name: logid.service
+        enabled: true
+        state: started
+
+# No-ops without the hardware: AX88179 USB Ethernet autosuspend off (it drops
+# the link), and stable /dev/dri/nvidia-dgpu + amd-igpu names on hybrid laptops
+# (pick KWin's GPU with KWIN_DRM_DEVICES).
+- name: udev rules (USB Ethernet, GPU names)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/udev/rules.d/{{ item }}"
+    mode: "0644"
+  loop: [50-usb-ethernet-autosuspend.rules, 61-drm-gpu-names.rules]
+  notify: Reload udev
+
+# ASUS laptops: asusctl for profiles, fan curves and keyboard LEDs. Gaming
+# laptops tend to be cooling-limited (the dGPU sits at its throttle point in
+# heavy games, long LLM runs can hit the thermal cutoff), so Performance gets a
+# steep curve (asus_fan_curve): 100% from 80°C. Balanced/Quiet keep the firmware curves.
+- name: ASUS laptop tooling
+  when: is_asus_laptop
+  block:
+    - name: asusctl repository
+      ansible.builtin.import_role:
+        name: common
+        tasks_from: copr
+      vars:
+        copr: lukenukem/asus-linux
+
+    - name: asusctl
+      ansible.builtin.dnf:
+        name: asusctl
+        state: present
+
+    - name: asusd service
+      ansible.builtin.systemd_service:
+        name: asusd.service
+        enabled: true
+        state: started
+
+    # asusctl can't print the curve back reliably, so a stamp file records the
+    # one last applied; changing asus_fan_curve re-applies it.
+    - name: Performance fan curve stamp
+      ansible.builtin.copy:
+        content: "{{ asus_fan_curve }}\n"
+        dest: /etc/asusd/.fan-curve-performance
+        mode: "0644"
+      notify: Apply ASUS fan curve

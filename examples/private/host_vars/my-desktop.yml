@@ -1,0 +1,13 @@
+# Per-machine overrides of group_vars/all.yml. Anything set there can go here.
+profile: desktop
+amd_overdrive: true       # Radeon undervolt/overclock in LACT (taints the kernel)
+with_ollama: true
+enable_sshd: true
+
+# Extra Proton/DXVK environment for every Proton game on this machine
+# (written to ~/.config/environment.d/proton-host.conf).
+proton_host_env: |
+  # Wine's native Wayland driver.
+  PROTON_ENABLE_WAYLAND=1
+  # Let games offer HDR (only while HDR is on in the desktop).
+  PROTON_ENABLE_HDR=1

@@ -1,0 +1,12 @@
+# Full update. Only runs when asked: --tags all,upgrade (bootstrap.sh does this
+# on a fresh install).
+- name: Upgrade all RPMs
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+
+- name: Update Flatpaks
+  ansible.builtin.command: flatpak update -y --noninteractive
+  register: _flatpak_update
+  changed_when: _flatpak_update.stdout is not search('Nothing to do')

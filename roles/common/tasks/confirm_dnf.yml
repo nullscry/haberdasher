@@ -1,0 +1,41 @@
+# Install driver / kernel-module packages only after showing the dnf
+# transaction and getting "yes" (never a blind -y on the graphics stack).
+# Inputs: confirm_title, confirm_packages.  Skip the prompt: -e confirm_drivers=false
+- name: "{{ confirm_title }}: find missing packages"
+  ansible.builtin.set_fact:
+    _confirm_missing: "{{ confirm_packages | reject('in', ansible_facts.packages) | list }}"
+
+- name: "{{ confirm_title }}: confirm and install"
+  when: _confirm_missing | length > 0
+  block:
+    - name: "{{ confirm_title }}: preview the dnf transaction"
+      ansible.builtin.command:
+        argv: "{{ ['dnf', 'install', '--assumeno'] + _confirm_missing }}"
+      register: _confirm_preview
+      changed_when: false
+      failed_when: false # --assumeno always exits non-zero
+      check_mode: false
+
+    - name: "{{ confirm_title }}: transaction"
+      ansible.builtin.debug:
+        msg: "{{ _confirm_preview.stdout_lines }}"
+
+    - name: "{{ confirm_title }}: ask"
+      ansible.builtin.pause:
+        prompt: "{{ confirm_title }}: type yes to install {{ _confirm_missing | join(' ') }}"
+      register: _confirm_answer
+      when: confirm_drivers | bool and not ansible_check_mode
+
+    - name: "{{ confirm_title }}: stop unless confirmed"
+      ansible.builtin.assert:
+        that: _confirm_answer.user_input | default('') | trim == 'yes'
+        fail_msg: Not confirmed, stopping. Re-run when ready (or -e confirm_drivers=false).
+      when: confirm_drivers | bool and not ansible_check_mode
+
+    - name: "{{ confirm_title }}: install"
+      ansible.builtin.dnf:
+        name: "{{ _confirm_missing }}"
+        state: present
+
+    - name: "{{ confirm_title }}: refresh package facts"
+      ansible.builtin.package_facts:

@@ -1,0 +1,32 @@
+# Add kernel command-line arguments to every boot entry (grubby), after
+# showing them and getting "yes". Input: kernel_args (list). Needs a reboot.
+- name: Kernel cmdline - read the default entry
+  ansible.builtin.command: grubby --info=DEFAULT
+  register: _grubby
+  changed_when: false
+  check_mode: false
+
+- name: Kernel cmdline - find missing arguments
+  ansible.builtin.set_fact:
+    _kargs_missing: >-
+      {{ kernel_args | reject('in', (_grubby.stdout | regex_search('^args="(.*)"$', '\1', multiline=True) | first).split()) | list }}
+
+- name: Kernel cmdline - confirm and add
+  when: _kargs_missing | length > 0
+  block:
+    - name: Kernel cmdline - ask
+      ansible.builtin.pause:
+        prompt: "Add to the kernel cmdline of every boot entry: {{ _kargs_missing | join(' ') }}  (type yes)"
+      register: _kargs_answer
+      when: confirm_drivers | bool and not ansible_check_mode
+
+    - name: Kernel cmdline - stop unless confirmed
+      ansible.builtin.assert:
+        that: _kargs_answer.user_input | default('') | trim == 'yes'
+        fail_msg: Not confirmed, stopping.
+      when: confirm_drivers | bool and not ansible_check_mode
+
+    - name: Kernel cmdline - add (reboot to apply)
+      ansible.builtin.command:
+        argv: [grubby, --update-kernel=ALL, "--args={{ _kargs_missing | join(' ') }}"]
+      changed_when: true

@@ -1,0 +1,8 @@
+# ansible-lint settings for this repo.
+profile: production
+skip_list:
+  - name[casing]                # program names (logiops, asusctl, nvtop) stay lowercase
+  - name[template]              # common/ tasks prefix names with the caller's title
+  - var-naming[no-role-prefix]  # the facts role exports has_*/is_* to every role
+  - command-instead-of-module   # upstream installers are `curl | sh` on purpose
+  - package-latest              # system_update is a full upgrade by design

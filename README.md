@@ -1,0 +1,121 @@
+# Fedora Post-Install Setup
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Fedora Version](https://img.shields.io/badge/Fedora-42+-blue.svg)](https://getfedora.org/)
+[![Ansible](https://img.shields.io/badge/Ansible-core-red.svg)](https://docs.ansible.com/)
+
+I have been trying different linux distros in the past years and found myself coming back to Fedora a few times until I finally settled with it for my daily driver. I wanted to automate things I did after the initial installation, so here it is:
+
+An Ansible playbook that takes a fresh Fedora install (Workstation, KDE or another spin) to a gaming, development and multimedia setup: drivers, codecs, gaming tools, development tools and a few quality-of-life tweaks. Run it again at any time: it only changes what is missing or has drifted, and `--check --diff` shows what that is without changing anything.
+
+This repo only handles the **system-level** setup. Personal dotfiles (shell, terminal, KDE config, etc.) live in a separate repo and are managed with [GNU Stow](https://www.gnu.org/software/stow/).
+
+## Usage
+
+```bash
+git clone https://github.com/nullscry/fedora_post_install.git
+cd fedora_post_install
+./bootstrap.sh --tags all,upgrade
+```
+
+Run it as your normal user; it asks for your sudo password. `bootstrap.sh` installs Ansible from the Fedora repos if needed, then runs `site.yml` for this machine. More ways to run it:
+
+```bash
+./bootstrap.sh                        # set up / bring back in line (no full upgrade)
+./bootstrap.sh --check --diff         # dry run: what would change
+./bootstrap.sh --tags gaming          # one part only
+./bootstrap.sh -e with_ollama=true    # turn on an opt-in for this run
+HOST=my-laptop ./bootstrap.sh         # use another machine's settings
+```
+
+Tags: `repos`, `codecs`, `network`, `gpu`/`drivers`, `apps`, `dev`, `gaming`, `hardware`, `kde`, `ollama`, `upgrade` (full dnf + Flatpak update, only when asked).
+
+Driver installs and kernel command-line changes always show what they will do and wait for you to type `yes`. To skip the prompt, pass `-e confirm_drivers=false`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `site.yml` | The playbook: the list of roles and when each runs |
+| `group_vars/all.yml` | Settings and package lists (dnf, Flatpak, uv tools, ...) for every machine |
+| `inventory.yml` | The default inventory: one `generic` machine |
+| `examples/private/` | A starting point for your own machines' settings (see below) |
+| `roles/<name>/` | One part of the setup: `tasks/`, plus the `files/` it installs |
+| `roles/common/` | Shared steps other roles call: confirmed driver installs, kernel arguments, COPR repos |
+
+The roles:
+
+- **repos**: DNF defaults, RPM Fusion, OpenH264, Flathub
+- **codecs**: full ffmpeg, the multimedia groups, VAAPI hardware encode (mesa freeworld)
+- **network**: Quad9 DNS-over-TLS via systemd-resolved, NetworkManager-wait-online off, optional sshd
+- **gpu_nvidia / gpu_amd**: the NVIDIA driver (akmod) + nouveau blacklist / LACT + nvtop for Radeon
+- **apps**: the dnf and Flatpak apps, OpenTabletDriver, Sunshine
+- **user_tools**: uv + Python tools, rustup, Zed, Spicetify, a Nerd Font, Starship
+- **gaming**: Steam, Wine, MangoHud, gamescope, Steam Input udev rules, ntsync, split-lock penalty off, Steam ⇄ Heroic shared Proton folder, Proton environment
+- **hardware**: MT7922 wifi fixes, Logitech MX Vertical button remap (logiops), USB Ethernet autosuspend off, stable GPU names, ASUS fan curve
+- **kde**: kitty as the terminal, removes the PIM suite and other unwanted apps
+- **ollama**: optional, see below
+
+### Hardware detection
+
+The same playbook runs on laptops and desktops. Each hardware step checks for its own device:
+
+| Step | Runs when |
+| --- | --- |
+| NVIDIA driver + nouveau blacklist | an NVIDIA GPU is present |
+| LACT (AMD GPU control panel) + nvtop | a discrete AMD Radeon ("Navi") is present |
+| asusctl + Performance fan curve | ASUS laptop |
+| MT7922 wifi fixes | a MediaTek MT7922 card is present |
+| logiops | a Logitech device is plugged in |
+| KDE tweaks | Plasma is installed |
+
+### Optional extras
+
+Off by default. Turn them on in your machine's host_vars (see below) or with `-e name=true`:
+
+- `with_ollama` installs [Ollama](https://ollama.com) (local LLM server).
+- `amd_overdrive` adds `amdgpu.ppfeaturemask=0xffffffff` to the kernel command line so LACT can undervolt or overclock a Radeon. The fan curve and power limit work without it. It taints the kernel.
+- `enable_sshd` enables the SSH server.
+
+### Your own machines (private settings)
+
+Without any setup, the playbook runs as `generic`: the defaults plus hardware detection, without changing the hostname.
+
+Per-machine settings stay out of this repo, in `~/.config/fedora_post_install/` (or the folder in `PRIVATE_DIR`), so you can keep them in your own private dotfiles:
+
+```
+~/.config/fedora_post_install/
+├── inventory.yml          # your hostnames, under the `workstations` group
+├── host_vars/<host>.yml   # overrides of group_vars/all.yml for that machine
+├── local.yml              # optional: your own extra tasks, run after site.yml
+└── roles/                 # optional: roles used by local.yml
+```
+
+Copy `examples/private/` there to start. When the machine's hostname is in that inventory, `bootstrap.sh` uses it (and runs `local.yml` if there is one); otherwise it falls back to `generic`.
+
+## After the first run
+
+- LibreOffice Writer: Tools > Options > View, set the Icon Theme to Colibre (SVG+Dark).
+- Reboot if drivers, kernel arguments or group membership changed.
+
+## Contributing
+
+Contributions are welcome! Fork the repo, make a branch and open a Pull Request.
+
+### Guidelines
+- Keep tasks idempotent: a second run should report no changes.
+- Detect hardware instead of adding per-machine branches.
+- Comment why a tweak exists, not just what it does.
+- Run `ansible-lint` and `./bootstrap.sh --check --diff` before submitting.
+
+## Security
+
+This playbook changes system settings and installs packages, some from third-party installers (`curl | sh`). Review it before running it on your system. Use at your own risk.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+- [RPM Fusion](https://rpmfusion.org/) for additional package repositories

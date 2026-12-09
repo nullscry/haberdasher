@@ -1,0 +1,97 @@
+# The dnf module doesn't say which packages it would add, so list them; this is
+# what --check --diff shows as drift.
+- name: RPMs not installed yet
+  vars:
+    _missing: "{{ (dnf_packages + dnf_packages_host) | reject('in', ansible_facts.packages) | list }}"
+  ansible.builtin.debug:
+    msg: "{{ _missing }}"
+  when: _missing | length > 0
+
+- name: Applications and tools (RPM)
+  ansible.builtin.dnf:
+    name: "{{ dnf_packages + dnf_packages_host }}"
+    state: present
+
+# OpenTabletDriver isn't packaged for Fedora; install upstream's RPM once.
+# Enable the user service after login: systemctl --user enable --now opentabletdriver.service
+- name: OpenTabletDriver
+  when: "'opentabletdriver' not in ansible_facts.packages"
+  block:
+    - name: OpenTabletDriver - find the latest RPM
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/OpenTabletDriver/OpenTabletDriver/releases/latest
+        return_content: true
+      register: _otd_release
+      check_mode: false
+
+    - name: OpenTabletDriver - install
+      ansible.builtin.dnf:
+        name: "{{ _otd_release.json.assets | map(attribute='browser_download_url') | select('search', 'x86_64\\.rpm$') | first }}"
+        state: present
+        disable_gpg_check: true # upstream RPM, unsigned
+
+# Flatpaks that now come as RPMs (app data in ~/.var/app is kept).
+# Daily virus-signature update (clamav-freshclam). Scans stay manual (clamscan).
+- name: ClamAV signature update timer
+  ansible.builtin.systemd_service:
+    name: clamav-freshclam-once.timer
+    enabled: true
+    state: started
+
+# Snes9x Flatpak -> snes9x-gtk: carry the settings over once. Saves, states and
+# cheats are at absolute paths in the config, so they keep working as is.
+- name: Snes9x - find Flatpak settings
+  become: false
+  ansible.builtin.stat:
+    path: "{{ target_home }}/.var/app/com.snes9x.Snes9x/config/snes9x/snes9x.conf"
+  register: _snes9x_flatpak_conf
+
+# install -D makes the folder too; `creates` keeps an existing config untouched
+# (and lets --check report it without failing on the missing folder).
+- name: Snes9x - copy settings to the RPM's config folder
+  become: false
+  ansible.builtin.command:
+    argv:
+      - install
+      - -D
+      - -m
+      - "0644"
+      - "{{ _snes9x_flatpak_conf.stat.path }}"
+      - "{{ target_home }}/.config/snes9x/snes9x.conf"
+    creates: "{{ target_home }}/.config/snes9x/snes9x.conf"
+  when: _snes9x_flatpak_conf.stat.exists
+
+- name: Flatpaks replaced by RPMs
+  community.general.flatpak:
+    name: "{{ flatpak_absent }}"
+    method: system
+    state: absent
+
+- name: Flatpak applications (no RPM available)
+  community.general.flatpak:
+    name: "{{ flatpak_apps }}"
+    remote: flathub
+    method: system
+    state: present
+
+- name: Sunshine repository (LizardByte)
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: copr
+  vars:
+    copr: lizardbyte/stable
+
+- name: Sunshine
+  ansible.builtin.dnf:
+    name: Sunshine
+    state: present
+
+# KMS screen capture needs CAP_SYS_ADMIN, encoder thread priority CAP_SYS_NICE.
+# Package updates drop file capabilities, so re-run the playbook after one.
+- name: Sunshine capabilities
+  community.general.capabilities:
+    path: /usr/bin/sunshine
+    capability: "{{ item }}"
+    state: present
+  loop: [cap_sys_admin+p, cap_sys_nice+p]
+  when: not ansible_check_mode or 'Sunshine' in ansible_facts.packages

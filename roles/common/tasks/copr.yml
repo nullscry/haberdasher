@@ -1,0 +1,5 @@
+# Enable a COPR repository. Input: copr ("owner/project").
+- name: "Enable COPR {{ copr }}"
+  ansible.builtin.command:
+    cmd: dnf copr enable -y {{ copr }}
+    creates: "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:{{ copr | replace('/', ':') }}.repo"

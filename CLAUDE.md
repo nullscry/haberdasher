@@ -1,0 +1,75 @@
+# fedora_post_install
+
+System-level setup for a fresh **Fedora** install: drivers, codecs, gaming +
+dev stacks, QoL tweaks. An **Ansible** playbook, run locally. Public repo
+(MIT) that takes contributions: keep it generic. Personal configs (dotfiles)
+are out of scope.
+
+Maintainer-specific notes, if present, are in `CLAUDE.local.md` (gitignored).
+
+## Public vs private
+Nothing machine- or person-specific goes in this repo: no hostnames,
+hardware models, monitor names, country/ISP workarounds, personal paths or
+game names. Those live in the private overlay (`~/.config/fedora_post_install/`
+or `$PRIVATE_DIR`): `inventory.yml`, `host_vars/`, and an optional `local.yml`
+playbook with its own `roles/`. `examples/private/` shows the shape.
+
+## Running it
+- `./bootstrap.sh` as the normal user, from a terminal (it asks for the sudo
+  password; installs ansible-core, ansible-collection-community-general and
+  python3-libdnf5 from Fedora if missing). It uses the private inventory when
+  the hostname is in it (plus `local.yml` if present), otherwise the repo's
+  `generic` host. Extra args go to `ansible-playbook`: `--check --diff` is the
+  drift check, `--tags <role>` runs one part, `--tags all,upgrade` adds the
+  full upgrade (fresh installs).
+- Without sudo, `ansible-playbook site.yml --limit generic --check --diff -e ansible_become=false --tags user,kde`
+  covers the user-level roles only.
+- Ansible, the collection and ansible-lint are Fedora RPMs (`ansible-core`,
+  `ansible-collection-community-general`, `python3-ansible-lint`); don't
+  install them with pip/uv/galaxy.
+- Lint: `ansible-lint` (config in `.ansible-lint`) and
+  `ansible-playbook site.yml --syntax-check`. Both should be clean. Fedora's
+  ansible-lint is older than upstream and refuses some config keys (e.g.
+  `load-failure` in `warn_list`).
+
+## Layout
+- `site.yml`: the role list, tags and `when:` gates.
+- `inventory.yml`: just `generic` (doesn't set the hostname).
+- `group_vars/all.yml`: settings, opt-ins (`with_ollama`, `amd_overdrive`,
+  `enable_sshd`, `confirm_drivers`) and every package list (`dnf_packages`,
+  `flatpak_apps`, `flatpak_absent`, `gaming_packages`, `uv_tools`,
+  `kde_unwanted`...). Per-machine overrides go in the private host_vars
+  (e.g. `proton_host_env`, `dnf_packages_host`).
+- `roles/facts`: runs first; detects hardware from `lspci -k`, `lsusb`,
+  chassis type and DMI vendor, and sets `has_nvidia`, `has_amd_dgpu`,
+  `has_mt7922`, `has_logitech`, `is_asus_laptop`, `is_kde`,
+  `machine_profile`, `target_user`/`target_home`. Every hardware step keys on
+  its own fact. Don't add a per-machine branch for something that can be
+  detected.
+- Other roles: repos, codecs, network, gpu_nvidia, gpu_amd, apps,
+  user_tools (runs as the user), gaming, hardware, kde, ollama,
+  system_update (tag `upgrade`, `never` by default). Files a role installs
+  live in its `files/`.
+- `roles/common`: shared steps, called with `import_role` + `tasks_from`
+  (not listed in site.yml). `confirm_dnf` previews a dnf transaction and
+  waits for "yes", `kernel_args` does the same for grubby, and `copr`
+  enables a COPR (via `dnf copr`; the community.general.copr module needs
+  dnf4). Keep it `import_role` (static): included tasks would lose the
+  role's tags, so `--tags gpu` would skip them, and ansible-lint can't
+  follow `include_tasks` with `playbook_dir`.
+
+## Rules for changes
+- Driver / kernel-module / graphics-stack installs go through the `common`
+  role's `confirm_dnf`, and kernel cmdline changes through its
+  `kernel_args`, never a bare `dnf` task.
+- RPM first; Flatpak/AppImage only when there's no RPM. Swapping one for the
+  other goes in `flatpak_absent`.
+- Tasks must be idempotent: a second run, and `--check`, should show no
+  changes. `curl | sh` installers need `creates:` and `set -o pipefail` with
+  bash. `get_url` without a checksum needs a `stat` gate to stay quiet in
+  check mode.
+- Installers must not append to `~/.bashrc` (it may be a dotfiles symlink):
+  `UV_NO_MODIFY_PATH=1`, rustup `--no-modify-path`.
+- Package updates drop file capabilities; the setcap tasks (gamescope,
+  sunshine) restore them on the next run.
+- Comment the *why*.

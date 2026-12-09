@@ -1,0 +1,174 @@
+# Defaults for every machine. Per-machine overrides go in host_vars/<hostname>.yml
+# next to your private inventory (README: "Your own machines").
+#
+# Package policy: RPM first (Fedora, then RPM Fusion, then a maintained COPR).
+# Flatpak or an upstream installer only when there is no RPM.
+
+# Who the per-user parts (home directory, toolchains, fonts) are for: the user
+# who runs ansible-playbook. bootstrap.sh refuses to run as root.
+target_user: "{{ lookup('ansible.builtin.env', 'SUDO_USER') or lookup('ansible.builtin.env', 'USER') }}"
+
+# laptop | desktop. Empty = read from the firmware's chassis type. Only ASUS
+# tooling depends on it; every other hardware step checks for its own device.
+profile: ""
+
+# Rename the machine to its inventory name (not for `generic`).
+set_hostname: true
+
+# Driver and kernel-cmdline changes show the dnf transaction / new kernel
+# arguments and wait for "yes". -e confirm_drivers=false to skip the prompt.
+confirm_drivers: true
+
+# Opt-in extras (host_vars or -e).
+with_ollama: false
+amd_overdrive: false      # amdgpu.ppfeaturemask: LACT undervolt/overclock; taints the kernel
+enable_sshd: false
+
+#######################
+# Packages
+#######################
+
+gaming_packages:
+  - wine
+  - wine-mono
+  - winetricks
+  - protontricks
+  - mangohud
+  - mangohud.i686           # overlay in 32-bit games
+  - vulkan-tools
+  - steam-devices
+  - gamescope
+  - vkBasalt
+  - steam
+
+# Node.js major version. Fedora ships several side by side (nodejs22, nodejs24,
+# ...); the plain `nodejs` package conflicts with an installed versioned one.
+nodejs_major: 22
+
+dnf_packages:
+  # System / CLI
+  - ksshaskpass
+  - evtest
+  - compsize
+  - unrar
+  - mtr
+  - tcpdump
+  - clamav
+  - clamav-freshclam        # freshclam + daily update timer (was clamav-update)
+  - android-tools
+  - vim-enhanced
+  - btop
+  - lsd
+  - ripgrep
+  - tmux
+  - stow
+  - podman
+  - restic
+  # Dev
+  - uv                      # Python packaging; tools below via `uv tool install`
+  - rustup                  # rustup-init; toolchains go to ~/.cargo (user_tools role)
+  - python3-ansible-lint    # lints this repo (ansible-core itself comes from bootstrap.sh)
+  - golang
+  - "nodejs{{ nodejs_major }}-bin"      # `node` (Fedora's versioned Node; see nodejs_major)
+  - "nodejs{{ nodejs_major }}-npm-bin"  # `npm`
+  - mingw32-gcc
+  - mingw64-gcc
+  # Desktop apps
+  - chromium
+  - thunderbird
+  - kio-gdrive
+  - kitty
+  - qbittorrent
+  - vlc
+  - libreoffice
+  - focuswriter
+  - clementine
+  - torbrowser-launcher
+  - calibre
+  - pdfarranger
+  - keepassxc
+  - syncthing
+  - kate
+  # Audio / music
+  - ardour8
+  - fluidsynth
+  - audacity
+  - lmms
+  - easyeffects
+  - beets
+  - picard
+  - kid3
+  - chromaprint-tools
+  - python3-acoustid
+  # Creative
+  - godot
+  - inkscape
+  - krita
+  # Games / emulation
+  - easyrpg-player          # RPG Maker 2000/2003 games
+  - liblcf-tools
+  - antimicrox              # controller-to-keyboard mapping for games without pad support
+  - snes9x-gtk              # SNES emulator (RPM Fusion nonfree)
+
+# Extra RPMs for one machine (host_vars).
+dnf_packages_host: []
+
+flatpak_apps:
+  - com.spotify.Client              # only an lpf build as RPM; Spicetify patches this one
+  - com.discordapp.Discord          # RPM Fusion's `discord` lags far behind
+  - org.jellyfin.JellyfinDesktop
+  - com.rafaelmardojai.Blanket
+  - it.mijorus.gearlever            # updates the AppImages in ~/Applications (update-all)
+  - com.bitwarden.desktop
+
+# Flatpaks replaced by RPMs; removed if present (app data in ~/.var/app is kept).
+flatpak_absent:
+  - org.easyrpg.player              # -> easyrpg-player
+  - io.github.antimicrox.antimicrox # -> antimicrox
+  - com.snes9x.Snes9x               # -> snes9x-gtk
+
+# Python CLIs installed with `uv tool install` (no RPM).
+uv_tools:
+  - ruff
+  - pre-commit
+  - basedpyright
+
+# Extra uv tools for one machine (host_vars).
+uv_tools_host: []
+
+rust_components: [rustfmt, clippy, rust-analyzer, rust-src, rust-docs]
+
+# KDE spin apps to remove (only the ones installed are touched), plus akonadi*.
+kde_unwanted:
+  - kmail
+  - kontact
+  - korganizer
+  - kaddressbook
+  - kalendarac
+  - kdepim-addons
+  - plasma-discover
+  - plasma-discover-notifier
+  - kwrite
+  - elisa-player
+  - dragon
+  - kmahjongg
+  - kmines
+  - kpat
+
+nerd_font_version: v3.4.0
+nerd_font: Cousine
+
+#######################
+# Gaming tuning
+#######################
+
+# Extra Proton/DXVK env for this machine, written to
+# ~/.config/environment.d/proton-host.conf (host_vars; empty = no file).
+proton_host_env: ""
+
+# Steam's compatibilitytools.d becomes a link to Heroic's Proton folder, so
+# every GE-Proton Heroic downloads shows up in Steam.
+steam_heroic_proton_link: true
+
+# ASUS Performance-profile fan curve (0-255 PWM), CPU and GPU fans.
+asus_fan_curve: "30c:64,50c:115,60c:153,70c:191,75c:230,80c:255,85c:255,99c:255"

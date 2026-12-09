@@ -1,0 +1,76 @@
+# Checks the machine and detects hardware. Every other role keys off these facts.
+- name: Only traditional (dnf) Fedora is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == 'Fedora'
+      - ansible_facts.pkg_mgr == 'dnf5'
+    fail_msg: >-
+      This playbook is for Fedora with dnf5. Image-based variants
+      (Silverblue, Kinoite, Bazzite) need rpm-ostree and aren't supported yet.
+
+- name: Run as a normal user, not root
+  ansible.builtin.assert:
+    that: target_user | length > 0 and target_user != 'root'
+    fail_msg: Run ansible-playbook (or bootstrap.sh) as your own user; it asks for the sudo password.
+
+- name: Look up the target user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ target_user }}"
+
+- name: Set the target home
+  ansible.builtin.set_fact:
+    target_home: "{{ ansible_facts.getent_passwd[target_user][4] }}"
+
+- name: Set the hostname to the inventory name
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+  when: set_hostname | bool and inventory_hostname != 'generic'
+
+- name: Read installed packages
+  ansible.builtin.package_facts:
+
+- name: List PCI devices
+  ansible.builtin.command: lspci -k
+  register: _lspci
+  changed_when: false
+  check_mode: false
+
+- name: List USB devices
+  ansible.builtin.command: lsusb
+  register: _lsusb
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Read the chassis type
+  ansible.builtin.slurp:
+    src: /sys/class/dmi/id/chassis_type
+  register: _chassis
+  failed_when: false
+
+- name: Detect hardware
+  vars:
+    _gpu_lines: "{{ _lspci.stdout_lines | select('search', '(?i)VGA|3D controller|Display controller') | list }}"
+    # SMBIOS chassis types 8/9/10/11/14/30/31/32 are portables.
+    _chassis_type: "{{ (_chassis.content | default('') | b64decode | trim) or '0' }}"
+  ansible.builtin.set_fact:
+    has_nvidia: "{{ _gpu_lines | select('search', '(?i)nvidia') | list | length > 0 }}"
+    # Discrete RDNA ("Navi"); AMD iGPUs (Raphael, Strix, ...) don't match.
+    has_amd_dgpu: "{{ _gpu_lines | select('search', '(?i)AMD/ATI') | select('search', '(?i)navi') | list | length > 0 }}"
+    # MT7922 only: other mt7921e chips (the desktop's MT7902) don't need the fix.
+    has_mt7922: "{{ _lspci.stdout is search('MEDIATEK.*MT7922') }}"
+    has_logitech: "{{ _lsusb.stdout is search('(?i)logitech') }}"
+    machine_profile: "{{ profile or ('laptop' if _chassis_type | int in [8, 9, 10, 11, 14, 30, 31, 32] else 'desktop') }}"
+    is_kde: "{{ 'plasma-workspace' in ansible_facts.packages }}"
+
+- name: Detect an ASUS laptop
+  ansible.builtin.set_fact:
+    is_asus_laptop: "{{ machine_profile == 'laptop' and ansible_facts.system_vendor is search('(?i)asus') }}"
+
+- name: Show what was detected
+  ansible.builtin.debug:
+    msg: >-
+      host={{ inventory_hostname }} user={{ target_user }} profile={{ machine_profile }}
+      nvidia={{ has_nvidia }} amd_dgpu={{ has_amd_dgpu }} asus_laptop={{ is_asus_laptop }}
+      mt7922={{ has_mt7922 }} logitech={{ has_logitech }} kde={{ is_kde }}

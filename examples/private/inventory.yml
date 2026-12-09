@@ -1,0 +1,11 @@
+# Copy examples/private/ to ~/.config/fedora_post_install/ (or keep it in your
+# own dotfiles and link it there). Host names are your machines' hostnames;
+# the group must stay `workstations`.
+all:
+  children:
+    workstations:
+      vars:
+        ansible_connection: local
+      hosts:
+        my-desktop:
+        my-laptop:

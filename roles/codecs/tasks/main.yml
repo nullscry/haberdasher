@@ -1,0 +1,45 @@
+# Multimedia codecs per RPM Fusion's howto, plus VAAPI hardware encode.
+- name: FUSE and the multimedia groups
+  ansible.builtin.dnf:
+    name: [fuse, "@multimedia", "@sound-and-video"]
+    state: present
+
+- name: Swap ffmpeg-free for RPM Fusion's full ffmpeg
+  ansible.builtin.command: dnf swap -y ffmpeg-free ffmpeg --allowerasing
+  when: "'ffmpeg-free' in ansible_facts.packages"
+  changed_when: true
+
+- name: Switch the multimedia group to RPM Fusion's builds
+  ansible.builtin.command: >-
+    dnf upgrade -y @multimedia --setopt=install_weak_deps=False
+    --exclude=PackageKit-gstreamer-plugin
+  # One-time switch, done together with the ffmpeg swap on a fresh install.
+  when: "'ffmpeg-free' in ansible_facts.packages"
+  changed_when: true
+
+- name: Codecs and hardware video acceleration
+  ansible.builtin.dnf:
+    name:
+      - libva-utils
+      - noopenh264
+      - mozilla-openh264
+      - gstreamer1-plugin-openh264
+      - gstreamer1-plugin-libav
+      - gstreamer1-plugins-bad-free-extras
+      - gstreamer1-plugins-bad-freeworld
+      - gstreamer1-plugins-ugly
+      - gstreamer1-vaapi
+    state: present
+
+# Fedora's mesa-va-drivers has no H.264/HEVC encode (only AV1), so Sunshine
+# falls back to software x264 on AMD/Intel. Fedora 44 folded mesa-va-drivers
+# into mesa-dri-drivers, so there the freeworld package installs alongside.
+- name: Swap in RPM Fusion's VAAPI driver (H.264/HEVC encode)
+  ansible.builtin.command: dnf swap -y mesa-va-drivers mesa-va-drivers-freeworld --allowerasing
+  when: "'mesa-va-drivers' in ansible_facts.packages"
+  changed_when: true
+
+- name: RPM Fusion's VAAPI driver
+  ansible.builtin.dnf:
+    name: mesa-va-drivers-freeworld
+    state: present

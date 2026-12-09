@@ -1,0 +1,30 @@
+# Discrete AMD Radeon (RDNA "Navi"). Mesa already ships the driver (amdgpu +
+# RADV); this adds LACT, a control panel for fan curve, power limit, clocks and
+# undervolt (upstream COPR; not in Fedora), and nvtop.
+- name: LACT repository
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: copr
+  vars:
+    copr: ilyaz/LACT
+
+- name: LACT and nvtop
+  ansible.builtin.dnf:
+    name: [lact, nvtop]
+    state: present
+
+- name: LACT daemon
+  ansible.builtin.systemd_service:
+    name: lactd.service
+    enabled: true
+    state: started
+
+# Undervolt/overclock in LACT needs the overdrive bit (fan curve and power limit
+# work without it). It taints the kernel, so it's opt-in: amd_overdrive.
+- name: amdgpu overdrive kernel argument
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: kernel_args
+  vars:
+    kernel_args: [amdgpu.ppfeaturemask=0xffffffff]
+  when: amd_overdrive | bool

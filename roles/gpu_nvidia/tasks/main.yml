@@ -1,0 +1,48 @@
+# NVIDIA proprietary driver from RPM Fusion. Plain akmod-nvidia builds the open
+# kernel module on Turing and newer (RTX 20xx+). xorg-x11-drv-nvidia-power keeps
+# VRAM across suspend.
+- name: NVIDIA driver packages
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: confirm_dnf
+  vars:
+    confirm_title: NVIDIA driver
+    confirm_packages:
+      - rpmfusion-nonfree-release-tainted
+      - akmod-nvidia
+      - xorg-x11-drv-nvidia
+      - xorg-x11-drv-nvidia-cuda
+      - xorg-x11-drv-nvidia-power
+      - nvidia-settings
+      - libva-nvidia-driver
+
+- name: NVIDIA suspend/resume services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+  loop: [nvidia-suspend.service, nvidia-resume.service, nvidia-hibernate.service]
+  when: "'xorg-x11-drv-nvidia-power' in ansible_facts.packages"
+
+# Blacklist nouveau and nova_core (the newer in-kernel NVIDIA driver), turn on DRM modeset.
+- name: NVIDIA kernel arguments
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: kernel_args
+  vars:
+    kernel_args:
+      - rd.driver.blacklist=nouveau,nova_core
+      - modprobe.blacklist=nouveau,nova_core
+      - nvidia-drm.modeset=1
+
+# Flatpak apps need the GL runtime matching the host driver (e.g. nvidia-580-95).
+- name: Flatpak NVIDIA GL runtimes
+  when: "'akmod-nvidia' in ansible_facts.packages"
+  vars:
+    _nv_version: "{{ ansible_facts.packages['akmod-nvidia'][0].version.split('.')[:2] | join('-') }}"
+  community.general.flatpak:
+    name:
+      - "org.freedesktop.Platform.GL.nvidia-{{ _nv_version }}"
+      - "org.freedesktop.Platform.GL32.nvidia-{{ _nv_version }}"
+    remote: flathub
+    method: system
+    state: present

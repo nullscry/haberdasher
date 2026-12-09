@@ -1,0 +1,26 @@
+# Ollama local LLM server (/usr/local/bin + ollama.service). The installer pulls
+# the ROCm build itself on AMD Radeon. On the cooling-limited laptop, cap the GPU
+# before long runs (sudo nvidia-smi -pl 45, resets at reboot) and use the
+# Performance profile so its fan curve applies.
+- name: Ollama
+  ansible.builtin.shell: set -o pipefail && curl -fsSL https://ollama.com/install.sh | sh
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/ollama
+
+# Flash attention + 8-bit context cache: about half the VRAM per token of chat
+# history, so a 24B model at IQ4_XS still gets ~16K context in 16 GB.
+- name: Ollama VRAM settings
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ollama.service.d/10-vram.conf
+    mode: "0644"
+    content: |
+      [Service]
+      Environment="OLLAMA_FLASH_ATTENTION=1"
+      Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
+  notify: Restart ollama
+
+- name: Ollama service
+  ansible.builtin.systemd_service:
+    name: ollama.service
+    enabled: true
