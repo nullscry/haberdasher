@@ -106,7 +106,9 @@
         src: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_font_version }}/{{ nerd_font }}.zip"
         dest: "{{ target_home }}/.local/share/fonts"
         remote_src: true
-        include: ["*.ttf", "*.otf"]
+        # One pattern, not ["*.ttf", "*.otf"]: unzip exits 11 when any pattern
+        # matches nothing, and most Nerd Font zips have no .otf files.
+        include: ["*.[ot]tf"]
         creates: "{{ target_home }}/.local/share/fonts/{{ nerd_font }}NerdFont-Regular.ttf"
       notify: Refresh font cache
 
