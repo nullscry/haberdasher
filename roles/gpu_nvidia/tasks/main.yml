@@ -34,11 +34,12 @@
       - modprobe.blacklist=nouveau,nova_core
       - nvidia-drm.modeset=1
 
-# Flatpak apps need the GL runtime matching the host driver (e.g. nvidia-580-95).
+# Flatpak apps need the GL runtime matching the host driver. Flathub names it
+# after the full version: driver 620.70.06 -> GL.nvidia-620-70-06.
 - name: Flatpak NVIDIA GL runtimes
   when: "'akmod-nvidia' in ansible_facts.packages"
   vars:
-    _nv_version: "{{ ansible_facts.packages['akmod-nvidia'][0].version.split('.')[:2] | join('-') }}"
+    _nv_version: "{{ ansible_facts.packages['akmod-nvidia'][0].version | replace('.', '-') }}"
   community.general.flatpak:
     name:
       - "org.freedesktop.Platform.GL.nvidia-{{ _nv_version }}"
