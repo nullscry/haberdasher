@@ -30,6 +30,9 @@
       - gstreamer1-plugins-ugly
       - gstreamer1-vaapi
     state: present
+  # --check doesn't enable the OpenH264 repo (repos role), so the openh264
+  # packages can't be found there yet. A dry run shouldn't stop on that.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 # Fedora's mesa-va-drivers has no H.264/HEVC encode (only AV1), so Sunshine
 # falls back to software x264 on AMD/Intel. Fedora 44 folded mesa-va-drivers
