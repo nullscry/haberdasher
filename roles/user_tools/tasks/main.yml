@@ -115,7 +115,9 @@
         src: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_font_version }}/{{ nerd_font }}.zip"
         dest: "{{ target_home }}/.local/share/fonts"
         remote_src: true
-        include: ["*.[ot]tf"] # one pattern: unzip fails on one that matches nothing
+        # One pattern, not ["*.ttf", "*.otf"]: unzip exits 11 when any pattern
+        # matches nothing, and most Nerd Font zips have no .otf files.
+        include: ["*.[ot]tf"]
         creates: "{{ target_home }}/.local/share/fonts/{{ nerd_font }}NerdFont-Regular.ttf"
       when: not (ansible_check_mode and _font_folder is changed) # the folder isn't there in a dry run
       notify: Refresh font cache
