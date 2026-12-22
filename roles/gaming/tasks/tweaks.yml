@@ -94,6 +94,7 @@
         state: directory
         mode: "0755"
       loop: ["{{ _heroic_proton }}", "{{ _steam_compat | dirname }}"]
+      register: _proton_folders
 
     - name: Check compatibilitytools.d
       ansible.builtin.stat:
@@ -113,3 +114,4 @@
         src: "{{ _heroic_proton }}"
         dest: "{{ _steam_compat }}"
         state: link
+      when: not (ansible_check_mode and _proton_folders is changed) # not there in a dry run

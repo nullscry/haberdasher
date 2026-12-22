@@ -15,7 +15,7 @@ jobs:
       # Also syntax-checks the playbook; installs the collections in
       # requirements.yml first.
       - run: ansible-lint
-      - run: shellcheck -x bootstrap.sh app/run-as-root.sh
+      - run: shellcheck -x bootstrap.sh app/run-as-root.sh tests/vm.sh
 
   app:
     name: App

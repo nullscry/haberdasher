@@ -17,6 +17,7 @@ BuildRequires:  libxml2
 Requires:       ansible-core
 Requires:       ansible-collection-community-general
 Requires:       python3-libdnf5
+Requires:       python3-rpm
 Requires:       dnf5
 Requires:       flatpak
 # The app: password dialog, hardware detection, fonts.

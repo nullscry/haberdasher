@@ -49,6 +49,7 @@
         name: logid.service
         enabled: true
         state: started
+      when: not ansible_check_mode or 'logiops' in ansible_facts.packages
 
 # No-ops without the hardware: AX88179 USB Ethernet autosuspend off (it drops
 # the link), and stable /dev/dri/nvidia-dgpu + amd-igpu names on hybrid laptops
@@ -79,12 +80,16 @@
       ansible.builtin.dnf:
         name: asusctl
         state: present
+      register: _asusctl
+      changed_when: _asusctl is changed or _asusctl is failed
+      failed_when: _asusctl is failed and not ansible_check_mode
 
     - name: asusd service
       ansible.builtin.systemd_service:
         name: asusd.service
         enabled: true
         state: started
+      when: not ansible_check_mode or 'asusctl' in ansible_facts.packages
 
     # asusctl can't print the curve back reliably, so a stamp file records the
     # one last applied; changing asus_fan_curve re-applies it.

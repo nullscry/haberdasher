@@ -108,14 +108,16 @@
         path: "{{ target_home }}/.local/share/fonts"
         state: directory
         mode: "0755"
+      register: _font_folder
 
     - name: Nerd Font - download and unpack
       ansible.builtin.unarchive:
         src: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_font_version }}/{{ nerd_font }}.zip"
         dest: "{{ target_home }}/.local/share/fonts"
         remote_src: true
-        include: ["*.ttf", "*.otf"]
+        include: ["*.[ot]tf"] # one pattern: unzip fails on one that matches nothing
         creates: "{{ target_home }}/.local/share/fonts/{{ nerd_font }}NerdFont-Regular.ttf"
+      when: not (ansible_check_mode and _font_folder is changed) # the folder isn't there in a dry run
       notify: Refresh font cache
 
 # Starship goes to /usr/local/bin, so this one needs root.

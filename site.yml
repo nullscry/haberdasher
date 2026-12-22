@@ -5,6 +5,8 @@
   roles:
     - { role: facts, tags: always }
     - { role: repos, tags: repos }
+    # Before the installs: new packages on top of old ones can break each other.
+    - { role: system_update, tags: [never, upgrade] }
     - { role: codecs, tags: codecs, when: "'codecs' in steps" }
     - { role: network, tags: network }
     - { role: gpu_nvidia, tags: [gpu, drivers], when: "has_nvidia and 'nvidia' in steps" }
@@ -15,7 +17,6 @@
     - { role: hardware, tags: hardware }
     - { role: kde, tags: kde, when: is_kde }
     - { role: ollama, tags: ollama, when: with_ollama | bool }
-    - { role: system_update, tags: [never, upgrade] }
   post_tasks:
     - name: Manual steps left
       ansible.builtin.debug:

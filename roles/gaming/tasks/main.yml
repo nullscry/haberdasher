@@ -2,6 +2,9 @@
   ansible.builtin.dnf:
     name: "{{ gaming_packages }}"
     state: present
+  register: _gaming
+  changed_when: _gaming is changed or _gaming is failed
+  failed_when: _gaming is failed and not ansible_check_mode
   when: gaming_packages | length > 0
 
 # Lets gamescope raise its own priority. Package updates drop it; re-run after one.

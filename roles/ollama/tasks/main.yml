@@ -2,11 +2,30 @@
 # the ROCm build itself on AMD Radeon. On the cooling-limited laptop, cap the GPU
 # before long runs (sudo nvidia-smi -pl 45, resets at reboot) and use the
 # Performance profile so its fan curve applies.
+- name: Ollama - check if it is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/ollama
+  register: _ollama
+
+# The installer unpacks with zstd, which refuses to run with a newer libzstd
+# than its own (an install above can bring one in).
+- name: Ollama - current zstd for its installer
+  ansible.builtin.dnf:
+    name: [zstd, libzstd]
+    state: latest
+  when: not _ollama.stat.exists
+
 - name: Ollama
   ansible.builtin.shell: set -o pipefail && curl -fsSL https://ollama.com/install.sh | sh
   args:
     executable: /bin/bash
     creates: /usr/local/bin/ollama
+
+- name: Ollama - service settings folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/ollama.service.d
+    state: directory
+    mode: "0755"
 
 # Flash attention + 8-bit context cache: about half the VRAM per token of chat
 # history, so a 24B model at IQ4_XS still gets ~16K context in 16 GB.
@@ -24,3 +43,4 @@
   ansible.builtin.systemd_service:
     name: ollama.service
     enabled: true
+  when: not ansible_check_mode or _ollama.stat.exists

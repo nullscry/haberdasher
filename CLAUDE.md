@@ -16,8 +16,7 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
 
 ## Running it
 - `./bootstrap.sh` as the normal user, from a terminal (it asks for the sudo
-  password; installs ansible-core, ansible-collection-community-general and
-  python3-libdnf5 from Fedora if missing). It uses the private inventory when
+  password; installs what `lib/deps.sh` finds missing from Fedora). It uses the private inventory when
   the hostname is in it (plus `local.yml` if present), otherwise the repo's
   `generic` host. Extra args go to `ansible-playbook`: `--check --diff` is the
   drift check, `--tags <role>` runs one part, `--tags all,upgrade` adds the
@@ -28,6 +27,11 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   too for `generic`. Hosts in the private inventory use host_vars instead.
 - Without sudo, `ansible-playbook site.yml --limit generic --check --diff -e ansible_become=false --tags user,kde`
   covers the user-level roles only.
+- `tests/vm.sh 45` (`--kde`, `--rpm FILE`, `--picks FILE`) tests a real install in
+  a throwaway VM (Podman + KVM, about 10 minutes): dry run, install, restart, and
+  a second run that must change nothing. Logs: `~/.cache/haberdasher-vm/logs/`.
+- A dry run must also reach the end on a fresh system, where the repositories
+  and packages of earlier tasks aren't there yet: see the note in `roles/codecs`.
 - Ansible, the collection and ansible-lint are Fedora RPMs (`ansible-core`,
   `ansible-collection-community-general`, `python3-ansible-lint`); don't
   install them with pip/uv/galaxy.

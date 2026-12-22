@@ -1,3 +1,7 @@
+# A dry run (--check) doesn't add repositories, so on a fresh system dnf can't
+# find their packages. Such installs then count as a change, here and in the
+# other roles, instead of stopping the dry run.
+
 # Multimedia codecs per RPM Fusion's howto, plus VAAPI hardware encode.
 - name: FUSE and the multimedia groups
   ansible.builtin.dnf:
@@ -30,6 +34,9 @@
       - gstreamer1-plugins-ugly
       - gstreamer1-vaapi
     state: present
+  register: _codecs
+  changed_when: _codecs is changed or _codecs is failed
+  failed_when: _codecs is failed and not ansible_check_mode
 
 # Fedora's mesa-va-drivers has no H.264/HEVC encode (only AV1), so Sunshine
 # falls back to software x264 on AMD/Intel. Fedora 44 folded mesa-va-drivers
@@ -43,3 +50,6 @@
   ansible.builtin.dnf:
     name: mesa-va-drivers-freeworld
     state: present
+  register: _vaapi
+  changed_when: _vaapi is changed or _vaapi is failed
+  failed_when: _vaapi is failed and not ansible_check_mode

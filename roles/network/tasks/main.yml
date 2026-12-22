@@ -7,6 +7,13 @@
 # systemd-resolved; `Domains=~.` makes it win over the DHCP/ISP servers.
 # Captive portals (hotel/airport wifi) can't be reached with this on: move the
 # drop-in aside and restart systemd-resolved to log in, then put it back.
+- name: Quad9 DNS-over-TLS - settings folder
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    mode: "0755"
+  when: "'quad9-dns' in steps"
+
 - name: Quad9 DNS-over-TLS
   ansible.builtin.copy:
     src: 10-dns-over-tls.conf

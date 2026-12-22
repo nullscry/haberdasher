@@ -12,4 +12,9 @@ find_missing_deps() {
         need+=(ansible-collection-community-general)
     fi
     rpm -q python3-libdnf5 >/dev/null 2>&1 || need+=(python3-libdnf5)
+    rpm -q python3-rpm >/dev/null 2>&1 || need+=(python3-rpm)
+    # Desktop Fedora has these; a minimal install does not (the first two detect hardware).
+    command -v lspci >/dev/null 2>&1 || need+=(pciutils)
+    command -v lsusb >/dev/null 2>&1 || need+=(usbutils)
+    command -v flatpak >/dev/null 2>&1 || need+=(flatpak)
 }

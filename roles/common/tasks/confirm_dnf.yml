@@ -30,6 +30,9 @@
       ansible.builtin.dnf:
         name: "{{ _confirm_missing }}"
         state: present
+      register: _confirm_install
+      changed_when: _confirm_install is changed or _confirm_install is failed
+      failed_when: _confirm_install is failed and not ansible_check_mode
 
     - name: "{{ confirm_title }}: refresh package facts"
       ansible.builtin.package_facts:

@@ -4,13 +4,29 @@
     dest: /etc/dnf/dnf.conf
     mode: "0644"
 
-- name: RPM Fusion free and nonfree
-  ansible.builtin.dnf:
-    name:
-      - "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
-      - "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
-    state: present
+- name: RPM Fusion
   when: "'rpmfusion-free-release' not in ansible_facts.packages or 'rpmfusion-nonfree-release' not in ansible_facts.packages"
+  block:
+    # dnf refuses a downloaded RPM whose key it doesn't know, and RPM Fusion's
+    # keys are inside the RPMs. Fedora has a copy of them in its own package.
+    - name: Signing keys of other repositories
+      ansible.builtin.dnf:
+        name: distribution-gpg-keys
+        state: present
+
+    - name: Trust RPM Fusion's keys
+      ansible.builtin.rpm_key:
+        key: "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-{{ item }}-fedora-{{ ansible_facts.distribution_major_version }}"
+        state: present
+      loop: [free, nonfree]
+      when: not ansible_check_mode # a dry run hasn't installed the package above
+
+    - name: RPM Fusion free and nonfree
+      ansible.builtin.dnf:
+        name:
+          - "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
+          - "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
+        state: present
 
 - name: List enabled repositories
   ansible.builtin.command: dnf repolist --enabled
