@@ -152,6 +152,20 @@ fn installed_tick_explains_itself() {
     harness.get_by_label(pages::LOCKED);
 }
 
+#[test]
+fn follow_up_steps_stay_after_the_rescan() {
+    let mut app = app(sample());
+    app.choose([id(&app, "Gamescope")], true);
+    app.started_with = app.new_picks();
+    app.system.as_mut().unwrap().installed.insert("gamescope".into());
+    app.run = Some(run::sample(Status::Done, false));
+    app.step = FINISH;
+    let mut harness = harness(app, 700.0);
+    harness.run_steps(3);
+    harness.get_by_label("Left for you to do");
+    harness.get_by_label_contains("gamescope -f -- %command%");
+}
+
 /// Pictures of every step in target/screens/, to look at.
 #[test]
 fn screenshots() {
@@ -166,6 +180,7 @@ fn screenshots() {
         app.choose([split_lock], false);
         app.step = [WELCOME, HARDWARE, CHOOSE, REVIEW, INSTALL, INSTALL, FINISH][step];
         if step > 3 {
+            app.started_with = app.new_picks();
             app.run = Some(run::sample([Status::Running, Status::Failed, Status::Done][step - 4], step == 4));
         }
         let mut harness = harness(app, if step == 2 { 900.0 } else { 700.0 });

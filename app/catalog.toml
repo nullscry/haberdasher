@@ -79,23 +79,27 @@ presets = ["gaming"]
 name = "MangoHud"
 items = ["mangohud", "mangohud.i686"]
 about = "Overlay with frame rate, temperatures and CPU/GPU load"
+then = 'Per game. Steam launch options: `mangohud %command%`. Heroic: turn on MangoHud in the game settings'
 presets = ["gaming"]
 
 [[group.entry]]
 name = "Gamescope"
 items = ["gamescope"]
 about = "Runs a game in its own compositor, with upscaling, a frame limit and a custom resolution"
+then = 'Per game. Steam launch options: `gamescope -f -- %command%`'
 presets = ["gaming"]
 
 [[group.entry]]
 name = "vkBasalt"
 items = ["vkBasalt"]
 about = "Adds sharpening, anti-aliasing and color effects to Vulkan games"
+then = 'Per game. Steam launch options: `ENABLE_VKBASALT=1 %command%`'
 
 [[group.entry]]
 name = "Sunshine"
 items = ["sunshine"]
 about = "Streams games and the desktop to devices running Moonlight"
+then = 'Start Sunshine, then set a login at https://localhost:47990'
 
 [[group.entry]]
 name = "AntiMicroX"
@@ -105,7 +109,7 @@ about = "Maps controller buttons to keyboard and mouse"
 [[group.entry]]
 name = "ntsync"
 items = ["ntsync"]
-about = "Handles Windows thread synchronization in the kernel. Lowers CPU overhead in Proton games"
+about = "Handles Windows thread synchronization in the kernel. Used by Proton 11 and recent GE-Proton"
 presets = ["gaming"]
 undo = true
 
@@ -126,7 +130,8 @@ undo = true
 [[group.entry]]
 name = "DLSS auto-update"
 items = ["dlss-update"]
-about = "Updates DLSS in Proton games to the version that comes with the NVIDIA driver"
+about = "Lets NVIDIA's updater give Proton games a newer DLSS version than they come with"
+then = 'Turn on DLSS in the settings of each game'
 presets = ["gaming"]
 needs = "nvidia"
 undo = true
@@ -135,6 +140,7 @@ undo = true
 name = "Shared Proton folder"
 items = ["steam-heroic-proton"]
 about = "Makes Proton versions downloaded in Heroic available in Steam"
+then = 'Restart Steam, then pick the version in a game’s Properties > Compatibility'
 presets = ["gaming"]
 undo = true
 
@@ -271,6 +277,7 @@ name = "Files and backup"
 name = "Syncthing"
 items = ["syncthing"]
 about = "Syncs folders between your devices without a cloud service"
+then = 'Start it with: `systemctl --user enable --now syncthing`'
 
 [[group.entry]]
 name = "Google Drive for Dolphin"
@@ -318,6 +325,7 @@ presets = ["creator"]
 name = "OpenTabletDriver"
 items = ["opentabletdriver"]
 about = "Driver for drawing tablets, with area and button settings"
+then = 'Start it with: `systemctl --user enable --now opentabletdriver`'
 presets = ["creator"]
 
 [[group]]
@@ -447,6 +455,7 @@ presets = ["developer"]
 name = "Cousine Nerd Font"
 items = ["nerd-font"]
 about = "Monospace font with the icons that Starship and lsd use"
+then = 'Choose the font in the settings of your terminal'
 presets = ["developer"]
 
 [[group.entry]]

@@ -14,6 +14,8 @@ pub struct Entry {
     pub name: String,
     pub items: Vec<String>,
     pub about: String,
+    /// What is left for the user to do, if it does nothing by itself.
+    pub then: Option<String>,
     #[serde(default)]
     pub presets: Vec<String>,
     pub needs: Option<String>,

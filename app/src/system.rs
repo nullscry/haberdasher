@@ -105,7 +105,7 @@ impl System {
         let font = format!(".local/share/fonts/{}NerdFont-Regular.ttf", setting("nerd_font"));
         let files: [(&str, &[&str]); 11] = [
             ("quad9-dns", &["/etc/systemd/resolved.conf.d/10-dns-over-tls.conf"]),
-            ("ntsync", &["/etc/modules-load.d/ntsync.conf", ".config/environment.d/ntsync.conf"]),
+            ("ntsync", &["/etc/modules-load.d/ntsync.conf"]),
             ("split-lock-off", &["/etc/sysctl.d/99-split-lock.conf"]),
             ("bluetooth-ertm-off", &["/etc/modprobe.d/bluetooth-disable-ertm.conf"]),
             ("dlss-update", &[".config/environment.d/dlss.conf"]),

@@ -8,7 +8,9 @@
   when: "'split-lock-off' in steps"
   notify: Apply sysctl
 
-# ntsync: kernel side exposes /dev/ntsync; the env file below makes Proton use it.
+# ntsync: Proton 11 and GE-Proton 10-10+ use /dev/ntsync by themselves when it
+# exists, even with esync and fsync on. Don't set PROTON_NO_ESYNC/NO_FSYNC: older
+# Proton has no ntsync and would lose its fast sync.
 - name: Load ntsync at boot
   ansible.builtin.copy:
     content: "ntsync\n"
@@ -44,17 +46,6 @@
         state: directory
         mode: "0755"
 
-    - name: ntsync as Proton's default sync backend
-      ansible.builtin.copy:
-        dest: "{{ target_home }}/.config/environment.d/ntsync.conf"
-        mode: "0644"
-        content: |
-          # Make ntsync the default sync backend for all Proton games (Steam + Heroic).
-          PROTON_USE_NTSYNC=1
-          PROTON_NO_ESYNC=1
-          PROTON_NO_FSYNC=1
-      when: "'ntsync' in steps"
-
     - name: DLSS DLL auto-update (NVIDIA only)
       ansible.builtin.copy:
         dest: "{{ target_home }}/.config/environment.d/dlss.conf"
@@ -80,6 +71,7 @@
         state: absent
       loop:
         - proton-amd.conf   # now proton-host.conf
+        - ntsync.conf       # Proton picks ntsync itself; it slowed down older versions
         # MangoHud is not session-wide: Heroic sets MANGOHUD=1 in its global
         # env, Steam games opt in per game (launch options).
         - mangohud.conf

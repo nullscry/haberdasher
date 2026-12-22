@@ -156,7 +156,7 @@ impl App {
         (0..self.catalog.groups[g].entries.len()).map(|e| (g, e)).filter(|id| self.visible(*id)).collect()
     }
 
-    fn picking_groups(&self) -> Vec<usize> {
+    pub fn picking_groups(&self) -> Vec<usize> {
         (0..self.catalog.groups.len()).filter(|g| !self.catalog.groups[*g].cleanup).collect()
     }
 
@@ -295,6 +295,9 @@ impl App {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             ui.label(RichText::new(&entry.about).color(TEXT));
+            if let (true, Some(then)) = (on, &entry.then) {
+                ui.label(with_commands(then, 12.0, AMBER));
+            }
             ui.horizontal(|ui| {
                 if installed {
                     let undo = !self.wanted.contains(&id) && entry.undo;
@@ -529,6 +532,24 @@ impl App {
         });
     }
 
+    /// What this run's new picks still need from the user.
+    fn left_to_do(&self, ui: &mut egui::Ui) {
+        let entries: Vec<_> =
+            self.started_with.iter().map(|id| self.catalog.entry(*id)).filter_map(|e| Some((&e.name, e.then.as_ref()?))).collect();
+        if entries.is_empty() {
+            return;
+        }
+        section(ui, if self.dry_run { "Left for you to do after a real run" } else { "Left for you to do" }, AMBER);
+        egui::Grid::new("left_to_do").num_columns(2).spacing([18.0, 5.0]).show(ui, |ui| {
+            for (name, then) in entries {
+                ui.label(RichText::new(name).color(WHITE));
+                ui.add(egui::Label::new(with_commands(then, 13.0, TEXT)).wrap());
+                ui.end_row();
+            }
+        });
+        ui.add_space(6.0);
+    }
+
     pub fn finish_page(&mut self, ui: &mut egui::Ui) {
         if self.dry_run {
             title(ui, "Dry run finished", "Nothing was installed or changed.");
@@ -540,6 +561,7 @@ impl App {
             ui.label(RichText::new("Your choices are saved in ~/.config/haberdasher/picks.json.").color(GREY));
             ui.add_space(6.0);
         }
+        self.left_to_do(ui);
         let Some(run) = &self.run else { return };
         let progress = run.progress();
         section(ui, if self.dry_run { "What a real run would change" } else { "What changed" }, GREEN);

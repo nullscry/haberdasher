@@ -33,6 +33,8 @@ struct App {
     /// None while the checks run.
     system: Option<System>,
     detecting: Option<Receiver<System>>,
+    /// New picks of this run. Kept, as they count as installed once it is over.
+    started_with: Vec<Id>,
     step: usize,
     group: usize,
     search: String,
@@ -84,6 +86,7 @@ impl App {
             catalog,
             system: None,
             detecting: None,
+            started_with: Vec::new(),
             step: WELCOME,
             group: 0,
             search: String::new(),
@@ -182,6 +185,10 @@ impl App {
         self.wanted.iter().copied().filter(|id| id.0 == g && !self.installed(*id)).collect()
     }
 
+    fn new_picks(&self) -> Vec<Id> {
+        self.picking_groups().into_iter().flat_map(|g| self.new_in(g)).collect()
+    }
+
     fn has_changes(&self) -> bool {
         self.upgrade || !self.undo().is_empty() || (0..self.catalog.groups.len()).any(|g| !self.new_in(g).is_empty())
     }
@@ -209,6 +216,7 @@ impl App {
         };
         let picks = self.catalog.picks(&self.wanted, &self.undo());
         write_file(&path, &format!("{picks:#}\n")).map_err(|e| format!("Could not save your choices to {}: {e}", path.display()))?;
+        self.started_with = self.new_picks();
         let mut options = Vec::new();
         if self.dry_run {
             options.extend(["--check", "--diff"]);

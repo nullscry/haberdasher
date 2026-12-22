@@ -56,7 +56,7 @@ steps:
   - ntsync                  # Faster Windows thread syncing in Proton games
   - split-lock-off          # No kernel slowdown for games that use split locks
   - bluetooth-ertm-off      # Fix for PS4-style controllers that drop off Bluetooth
-  - dlss-update             # Newest DLSS version in every game (only with an NVIDIA GPU)
+  - dlss-update             # Newer DLSS versions in Proton games (only with an NVIDIA GPU)
   - steam-heroic-proton     # Steam and Heroic share one Proton folder
   - sunshine                # Game streaming server (for Moonlight)
   # Creative

@@ -56,6 +56,16 @@ pub fn note(ui: &mut egui::Ui, tint: Color32, text: &str) {
     });
 }
 
+/// Text with `commands` in the monospace font, where "--" stays two dashes.
+pub fn with_commands(text: &str, size: f32, tint: Color32) -> egui::text::LayoutJob {
+    let mut job = egui::text::LayoutJob::default();
+    for (i, part) in text.split('`').enumerate() {
+        let font = if i % 2 == 1 { egui::FontId::monospace(size - 0.5) } else { egui::FontId::proportional(size) };
+        job.append(part, 0.0, egui::TextFormat::simple(font, tint));
+    }
+    job
+}
+
 pub fn big_button(text: &str, fill: Color32) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text).size(15.0).color(Color32::from_gray(15))).min_size(egui::vec2(120.0, 30.0)).fill(fill)
 }
