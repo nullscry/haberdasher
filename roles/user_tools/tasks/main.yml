@@ -1,4 +1,4 @@
-# Per-user installs into $HOME. Runs as the user (become: false in site.yml).
+# Per-user installs into $HOME. Runs as the user (see run_as_root in all.yml).
 # uv and rustup come from Fedora RPMs (apps role); the rest are upstream
 # installers that run once, then update themselves (Zed's auto-update,
 # spicetify update, rustup self update).
@@ -19,13 +19,14 @@
     - "{{ target_home }}/.local/bin/uv"
     - "{{ target_home }}/.local/bin/uvx"
     - "{{ target_home }}/.config/uv/uv-receipt.json"
-  when: _uv_receipt.stat.exists
+  when: _uv_receipt.stat.exists and 'uv' in dnf_packages_all
 
 - name: Python tools via uv
   ansible.builtin.command:
     cmd: "uv tool install {{ item }}"
     creates: "{{ target_home }}/.local/bin/{{ item }}"
   loop: "{{ uv_tools + uv_tools_host }}"
+  when: "'uv' in dnf_packages_all"
 
 # Fedora's rustup RPM ships rustup-init, which sets up ~/.cargo the same way
 # the upstream script does (rustup then updates itself and the toolchains).
@@ -33,13 +34,14 @@
   ansible.builtin.command: rustup-init -y --no-modify-path
   args:
     creates: "{{ target_home }}/.cargo/bin/rustup"
+  when: "'rustup' in dnf_packages_all"
 
 - name: Rust components
   ansible.builtin.command:
     argv: "{{ [target_home ~ '/.cargo/bin/rustup', 'component', 'add'] + rust_components }}"
   register: _rust_components
   changed_when: _rust_components.stderr is search('downloading|installing')
-  when: not ansible_check_mode
+  when: not ansible_check_mode and 'rustup' in dnf_packages_all
 
 # Only for a plain ~/.bashrc; the dotfiles one (a symlink) already has these.
 - name: Check ~/.bashrc
@@ -55,13 +57,15 @@
     state: absent
   when: _bashrc.stat.exists and not (_bashrc.stat.islnk | default(false))
 
+# With neither picked the block is empty, which removes it.
 - name: Shell setup in a plain ~/.bashrc
+  vars:
+    _cargo: '. "$HOME/.cargo/env"'
+    _starship: 'eval "$(starship init bash)"'
   ansible.builtin.blockinfile:
     path: "{{ target_home }}/.bashrc"
     marker: "# {mark} haberdasher"
-    block: |
-      . "$HOME/.cargo/env"
-      eval "$(starship init bash)"
+    block: "{{ (([_cargo] if 'rustup' in dnf_packages_all else []) + ([_starship] if 'starship' in steps else [])) | join('\n') }}"
     create: true
     mode: "0644"
   when: not (_bashrc.stat.islnk | default(false))
@@ -71,18 +75,28 @@
   args:
     executable: /bin/bash
     creates: "{{ target_home }}/.local/bin/zed"
+  when: "'zed' in steps"
 
 # Spicetify themes the Spotify Flatpak; the theme/config is in dotfiles
 # (~/.config/spicetify) and re-applied by `spicetify-reapply` after each
-# Spotify update. The installers' auto-apply may no-op on a fresh Flatpak
-# (Spotify never launched), so their exit status is ignored.
+# Spotify update. The CLI's installer ends with a question that fails without a
+# terminal, so what counts is whether the program is there. It also writes a log
+# to the current folder, which the user can't do in /usr/share/haberdasher.
 - name: Spicetify CLI
-  ansible.builtin.shell: set -o pipefail && curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh
+  ansible.builtin.shell: |
+    set -o pipefail
+    work=$(mktemp -d) && cd "$work" || exit 1
+    curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh || test -x "$HOME/.spicetify/spicetify"
+    status=$?
+    rm -rf "$work"
+    exit $status
   args:
     executable: /bin/bash
     creates: "{{ target_home }}/.spicetify/spicetify"
-  failed_when: false
+  when: "'spicetify' in steps and 'com.spotify.Client' in flatpak_apps"
 
+# Its auto-apply may no-op on a fresh Flatpak (Spotify never launched), so its
+# exit status is ignored.
 - name: Spicetify Marketplace
   ansible.builtin.shell: |
     set -o pipefail
@@ -92,14 +106,17 @@
     executable: /bin/bash
     creates: "{{ target_home }}/.config/spicetify/CustomApps/marketplace"
   failed_when: false
+  when: "'spicetify' in steps and 'com.spotify.Client' in flatpak_apps"
 
 - name: Nerd Font ({{ nerd_font }})
+  when: "'nerd-font' in steps"
   block:
     - name: Nerd Font - font folder
       ansible.builtin.file:
         path: "{{ target_home }}/.local/share/fonts"
         state: directory
         mode: "0755"
+      register: _font_folder
 
     - name: Nerd Font - download and unpack
       ansible.builtin.unarchive:
@@ -110,6 +127,7 @@
         # matches nothing, and most Nerd Font zips have no .otf files.
         include: ["*.[ot]tf"]
         creates: "{{ target_home }}/.local/share/fonts/{{ nerd_font }}NerdFont-Regular.ttf"
+      when: not (ansible_check_mode and _font_folder is changed) # the folder isn't there in a dry run
       notify: Refresh font cache
 
 # Starship goes to /usr/local/bin, so this one needs root.
@@ -119,3 +137,5 @@
     executable: /bin/bash
     creates: /usr/local/bin/starship
   become: true
+  become_user: root
+  when: "'starship' in steps"

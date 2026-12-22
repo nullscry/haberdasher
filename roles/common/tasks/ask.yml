@@ -1,0 +1,28 @@
+# Wait for "yes" before a driver or kernel change, else stop the run.
+# Inputs: confirm_title, confirm_question. Asks on the terminal, or in the app
+# when confirm_dir is set: the app sees the "ask in the app" task start, shows
+# the output of the "transaction" task before it, and writes the answer to
+# confirm_dir/<confirm_title>.
+- name: "{{ confirm_title }}: ask"
+  ansible.builtin.pause:
+    prompt: "{{ confirm_question }}"
+  register: _confirm_typed
+  when: confirm_drivers | bool and not ansible_check_mode and not confirm_dir
+
+- name: "{{ confirm_title }}: ask in the app"
+  ansible.builtin.wait_for:
+    path: "{{ confirm_dir }}/{{ confirm_title }}"
+    timeout: 3600
+  when: confirm_drivers | bool and not ansible_check_mode and confirm_dir | length > 0
+
+- name: "{{ confirm_title }}: read the answer"
+  ansible.builtin.slurp:
+    src: "{{ confirm_dir }}/{{ confirm_title }}"
+  register: _confirm_file
+  when: confirm_drivers | bool and not ansible_check_mode and confirm_dir | length > 0
+
+- name: "{{ confirm_title }}: stop unless confirmed"
+  ansible.builtin.assert:
+    that: (_confirm_file.content | b64decode if confirm_dir else _confirm_typed.user_input | default('')) | trim == 'yes'
+    fail_msg: Not confirmed, stopping. Re-run when ready (or -e confirm_drivers=false).
+  when: confirm_drivers | bool and not ansible_check_mode

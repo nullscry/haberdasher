@@ -2,20 +2,24 @@
 # what --check --diff shows as drift.
 - name: RPMs not installed yet
   vars:
-    _missing: "{{ (dnf_packages + dnf_packages_host) | reject('in', ansible_facts.packages) | list }}"
+    _missing: "{{ dnf_packages_all | reject('in', ansible_facts.packages) | list }}"
   ansible.builtin.debug:
     msg: "{{ _missing }}"
   when: _missing | length > 0
 
 - name: Applications and tools (RPM)
   ansible.builtin.dnf:
-    name: "{{ dnf_packages + dnf_packages_host }}"
+    name: "{{ dnf_packages_all }}"
     state: present
+  register: _apps
+  changed_when: _apps is changed or _apps is failed
+  failed_when: _apps is failed and not ansible_check_mode
+  when: dnf_packages_all | length > 0
 
 # OpenTabletDriver isn't packaged for Fedora; install upstream's RPM once.
 # Enable the user service after login: systemctl --user enable --now opentabletdriver.service
 - name: OpenTabletDriver
-  when: "'opentabletdriver' not in ansible_facts.packages"
+  when: "'opentabletdriver' in steps and 'opentabletdriver' not in ansible_facts.packages"
   block:
     - name: OpenTabletDriver - find the latest RPM
       ansible.builtin.uri:
@@ -30,18 +34,21 @@
         state: present
         disable_gpg_check: true # upstream RPM, unsigned
 
-# Flatpaks that now come as RPMs (app data in ~/.var/app is kept).
 # Daily virus-signature update (clamav-freshclam). Scans stay manual (clamscan).
 - name: ClamAV signature update timer
   ansible.builtin.systemd_service:
     name: clamav-freshclam-once.timer
     enabled: true
     state: started
+  when:
+    - "'clamav-freshclam' in dnf_packages_all"
+    - not ansible_check_mode or 'clamav-freshclam' in ansible_facts.packages
 
 # Snes9x Flatpak -> snes9x-gtk: carry the settings over once. Saves, states and
 # cheats are at absolute paths in the config, so they keep working as is.
 - name: Snes9x - find Flatpak settings
-  become: false
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
   ansible.builtin.stat:
     path: "{{ target_home }}/.var/app/com.snes9x.Snes9x/config/snes9x/snes9x.conf"
   register: _snes9x_flatpak_conf
@@ -49,7 +56,8 @@
 # install -D makes the folder too; `creates` keeps an existing config untouched
 # (and lets --check report it without failing on the missing folder).
 - name: Snes9x - copy settings to the RPM's config folder
-  become: false
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
   ansible.builtin.command:
     argv:
       - install
@@ -59,11 +67,11 @@
       - "{{ _snes9x_flatpak_conf.stat.path }}"
       - "{{ target_home }}/.config/snes9x/snes9x.conf"
     creates: "{{ target_home }}/.config/snes9x/snes9x.conf"
-  when: _snes9x_flatpak_conf.stat.exists
+  when: _snes9x_flatpak_conf.stat.exists and 'snes9x-gtk' in dnf_packages_all
 
 - name: Flatpaks replaced by RPMs
   community.general.flatpak:
-    name: "{{ flatpak_absent }}"
+    name: "{{ flatpak_absent | dict2items | selectattr('value', 'in', dnf_packages_all) | map(attribute='key') | list }}"
     method: system
     state: absent
 
@@ -74,24 +82,48 @@
     method: system
     state: present
 
-- name: Sunshine repository (LizardByte)
-  ansible.builtin.import_role:
-    name: common
-    tasks_from: copr
-  vars:
-    copr: lizardbyte/stable
-
 - name: Sunshine
-  ansible.builtin.dnf:
-    name: Sunshine
-    state: present
+  when: "'sunshine' in steps"
+  block:
+    - name: Sunshine - repository (LizardByte)
+      ansible.builtin.import_role:
+        name: common
+        tasks_from: copr
+      vars:
+        copr: lizardbyte/stable
 
-# KMS screen capture needs CAP_SYS_ADMIN, encoder thread priority CAP_SYS_NICE.
-# Package updates drop file capabilities, so re-run the playbook after one.
-- name: Sunshine capabilities
-  community.general.capabilities:
-    path: /usr/bin/sunshine
-    capability: "{{ item }}"
-    state: present
-  loop: [cap_sys_admin+p, cap_sys_nice+p]
-  when: not ansible_check_mode or 'Sunshine' in ansible_facts.packages
+    - name: Sunshine - install
+      ansible.builtin.dnf:
+        name: Sunshine
+        state: present
+      register: _sunshine
+      changed_when: _sunshine is changed or _sunshine is failed
+      failed_when: _sunshine is failed and not ansible_check_mode
+
+    # KMS screen capture needs CAP_SYS_ADMIN, encoder thread priority CAP_SYS_NICE.
+    # Package updates drop file capabilities, so re-run the playbook after one.
+    - name: Sunshine - capabilities
+      community.general.capabilities:
+        path: /usr/bin/sunshine
+        capability: "{{ item }}"
+        state: present
+      loop: [cap_sys_admin+p, cap_sys_nice+p]
+      when: not ansible_check_mode or 'Sunshine' in ansible_facts.packages
+
+- name: Control Room
+  when: with_control_room | bool
+  block:
+    - name: Control Room - repository
+      ansible.builtin.import_role:
+        name: common
+        tasks_from: copr
+      vars:
+        copr: nullscry/haberdasher
+
+    - name: Control Room - install
+      ansible.builtin.dnf:
+        name: control-room
+        state: present
+      register: _control_room
+      changed_when: _control_room is changed or _control_room is failed
+      failed_when: _control_room is failed and not ansible_check_mode

@@ -1,10 +1,13 @@
+<img src="app/art/logo.svg" alt="haberdasher logo: a hammer striking a glowing hat on an anvil, with sparks flying" width="220">
+
 # haberdasher
 
 *A haberdasher makes and fits hats. This one fits a Fedora.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Fedora Version](https://img.shields.io/badge/Fedora-42+-blue.svg)](https://getfedora.org/)
+[![Fedora Version](https://img.shields.io/badge/Fedora-44+-blue.svg)](https://getfedora.org/)
 [![Ansible](https://img.shields.io/badge/Ansible-core-red.svg)](https://docs.ansible.com/)
+[![COPR build](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/)
 
 I have been trying different linux distros in the past years and found myself coming back to Fedora a few times until I finally settled with it for my daily driver. I wanted to automate things I did after the initial installation, so here it is:
 
@@ -13,6 +16,34 @@ haberdasher tailors a fresh Fedora install (Workstation, KDE or another spin) in
 This repo only handles the **system-level** setup. Personal dotfiles (shell, terminal, KDE config, etc.) live in a separate repo and are managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
 ## Usage
+
+### The app
+
+A window where you pick what you want, see what will change, and watch it happen.
+
+![Choosing what to install, with the Gaming preset](docs/screenshots/choose.png)
+
+| | |
+| --- | --- |
+| ![Welcome page with the presets](docs/screenshots/welcome.png) | ![Review page](docs/screenshots/review.png) |
+| ![Installing, with a question about the NVIDIA driver](docs/screenshots/question.png) | ![List of what changed](docs/screenshots/finish.png) |
+
+```bash
+sudo dnf copr enable nullscry/haberdasher
+sudo dnf install haberdasher
+```
+
+Or run it from the source, with Rust installed (`sudo dnf install cargo`):
+
+```bash
+git clone https://github.com/nullscry/haberdasher.git
+cd haberdasher/app
+cargo run --release
+```
+
+It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick on the Review page.
+
+### The terminal
 
 ```bash
 git clone https://github.com/nullscry/haberdasher.git
@@ -40,6 +71,7 @@ Driver installs and kernel command-line changes always show what they will do an
 | --- | --- |
 | `site.yml` | The playbook: the list of roles and when each runs |
 | `group_vars/all.yml` | Settings and package lists (dnf, Flatpak, uv tools, ...) for every machine |
+| `app/` | The app; `app/catalog.toml` has the names, groups and presets it shows |
 | `inventory.yml` | The default inventory: one `generic` machine |
 | `examples/private/` | A starting point for your own machines' settings (see below) |
 | `roles/<name>/` | One part of the setup: `tasks/`, plus the `files/` it installs |
@@ -53,7 +85,7 @@ The roles:
 - **gpu_nvidia / gpu_amd**: the NVIDIA driver (akmod) + nouveau blacklist / LACT + nvtop for Radeon
 - **apps**: the dnf and Flatpak apps, OpenTabletDriver, Sunshine
 - **user_tools**: uv + Python tools, rustup, Zed, Spicetify, a Nerd Font, Starship
-- **gaming**: Steam, Wine, MangoHud, gamescope, Steam Input udev rules, ntsync, split-lock penalty off, Steam ⇄ Heroic shared Proton folder, Proton environment
+- **gaming**: Steam, Wine, MangoHud, gamescope, ntsync, split-lock penalty off, Steam ⇄ Heroic shared Proton folder, DLSS auto-update
 - **hardware**: MT7922 wifi fixes, Logitech MX Vertical button remap (logiops), USB Ethernet autosuspend off, stable GPU names, ASUS fan curve
 - **kde**: kitty as the terminal, removes the PIM suite and other unwanted apps
 - **ollama**: optional, see below
@@ -78,6 +110,7 @@ Off by default. Turn them on in your machine's host_vars (see below) or with `-e
 - `with_ollama` installs [Ollama](https://ollama.com) (local LLM server).
 - `amd_overdrive` adds `amdgpu.ppfeaturemask=0xffffffff` to the kernel command line so LACT can undervolt or overclock a Radeon. The fan curve and power limit work without it. It taints the kernel.
 - `enable_sshd` enables the SSH server.
+- `with_control_room` installs [Control Room](https://github.com/nullscry/control-room), a control panel for your own Linux machines.
 
 ### Your own machines (private settings)
 
@@ -108,6 +141,7 @@ Contributions are welcome! Fork the repo, make a branch and open a Pull Request.
 - Keep tasks idempotent: a second run should report no changes.
 - Detect hardware instead of adding per-machine branches.
 - Comment why a tweak exists, not just what it does.
+- New packages and steps also go in `app/catalog.toml`, with a name and a short description (`cargo test` in `app/` checks it).
 - Run `ansible-lint` and `./bootstrap.sh --check --diff` before submitting.
 
 ## Security

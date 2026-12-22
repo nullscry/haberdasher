@@ -16,26 +16,23 @@
       failed_when: false # --assumeno always exits non-zero
       check_mode: false
 
+    # Without trailing spaces, so the output shows it as a plain block of text.
     - name: "{{ confirm_title }}: transaction"
       ansible.builtin.debug:
-        msg: "{{ _confirm_preview.stdout_lines }}"
+        msg: "{{ _confirm_preview.stdout_lines | map('regex_replace', '\\s+$', '') | join('\n') }}"
 
-    - name: "{{ confirm_title }}: ask"
-      ansible.builtin.pause:
-        prompt: "{{ confirm_title }}: type yes to install {{ _confirm_missing | join(' ') }}"
-      register: _confirm_answer
-      when: confirm_drivers | bool and not ansible_check_mode
-
-    - name: "{{ confirm_title }}: stop unless confirmed"
-      ansible.builtin.assert:
-        that: _confirm_answer.user_input | default('') | trim == 'yes'
-        fail_msg: Not confirmed, stopping. Re-run when ready (or -e confirm_drivers=false).
-      when: confirm_drivers | bool and not ansible_check_mode
+    - name: "{{ confirm_title }}: confirm"
+      ansible.builtin.import_tasks: ask.yml
+      vars:
+        confirm_question: "{{ confirm_title }}: type yes to install {{ _confirm_missing | join(' ') }}"
 
     - name: "{{ confirm_title }}: install"
       ansible.builtin.dnf:
         name: "{{ _confirm_missing }}"
         state: present
+      register: _confirm_install
+      changed_when: _confirm_install is changed or _confirm_install is failed
+      failed_when: _confirm_install is failed and not ansible_check_mode
 
     - name: "{{ confirm_title }}: refresh package facts"
       ansible.builtin.package_facts:

@@ -23,7 +23,7 @@
 # Proton). The udev rule restarts logid when the mouse wakes from deep sleep,
 # since logid otherwise loses the binding on reconnect.
 - name: Logitech button remap (logiops)
-  when: has_logitech
+  when: has_logitech and 'logiops' in steps
   block:
     - name: logiops
       ansible.builtin.dnf:
@@ -49,6 +49,7 @@
         name: logid.service
         enabled: true
         state: started
+      when: not ansible_check_mode or 'logiops' in ansible_facts.packages
 
 # No-ops without the hardware: AX88179 USB Ethernet autosuspend off (it drops
 # the link), and stable /dev/dri/nvidia-dgpu + amd-igpu names on hybrid laptops
@@ -66,7 +67,7 @@
 # heavy games, long LLM runs can hit the thermal cutoff), so Performance gets a
 # steep curve (asus_fan_curve): 100% from 80°C. Balanced/Quiet keep the firmware curves.
 - name: ASUS laptop tooling
-  when: is_asus_laptop
+  when: is_asus_laptop and 'asusctl' in steps
   block:
     - name: asusctl repository
       ansible.builtin.import_role:
@@ -79,12 +80,16 @@
       ansible.builtin.dnf:
         name: asusctl
         state: present
+      register: _asusctl
+      changed_when: _asusctl is changed or _asusctl is failed
+      failed_when: _asusctl is failed and not ansible_check_mode
 
     - name: asusd service
       ansible.builtin.systemd_service:
         name: asusd.service
         enabled: true
         state: started
+      when: not ansible_check_mode or 'asusctl' in ansible_facts.packages
 
     # asusctl can't print the curve back reliably, so a stamp file records the
     # one last applied; changing asus_fan_curve re-applies it.

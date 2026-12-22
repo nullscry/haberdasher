@@ -12,12 +12,16 @@
   ansible.builtin.dnf:
     name: [lact, nvtop]
     state: present
+  register: _lact
+  changed_when: _lact is changed or _lact is failed
+  failed_when: _lact is failed and not ansible_check_mode
 
 - name: LACT daemon
   ansible.builtin.systemd_service:
     name: lactd.service
     enabled: true
     state: started
+  when: not ansible_check_mode or 'lact' in ansible_facts.packages
 
 # Undervolt/overclock in LACT needs the overdrive bit (fan curve and power limit
 # work without it). It taints the kernel, so it's opt-in: amd_overdrive.

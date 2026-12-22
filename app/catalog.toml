@@ -1,0 +1,619 @@
+# What the app shows. `items` are entries of the lists in ../group_vars/all.yml
+# (or opt-in settings there); every one of them has to be here (`cargo test`).
+#
+# presets: basics (always preselected), gaming, developer, creator; without any,
+#   only Everything selects it; "never" = only by hand.
+# needs: hidden without nvidia, amd, logitech, asus or kde.
+# parent: only available together with that entry of the same group.
+# about: what it does, in one plain line; use the app's real name.
+# page, link, features: a group with its own page about one app.
+# undo: unticking it once applied takes it back (undo_steps).
+
+[[group]]
+name = "Drivers and codecs"
+
+[[group.entry]]
+name = "NVIDIA driver"
+items = ["nvidia"]
+about = "Proprietary driver from RPM Fusion, with CUDA and hardware video decoding"
+presets = ["basics"]
+needs = "nvidia"
+
+[[group.entry]]
+name = "Multimedia codecs"
+items = ["codecs"]
+about = "Replaces Fedora's limited ffmpeg with the full version and adds hardware video encoding"
+presets = ["basics"]
+
+[[group.entry]]
+name = "LACT"
+items = ["lact"]
+about = "Fan curve, power limit and clock control for Radeon cards. Also installs nvtop"
+presets = ["basics"]
+needs = "amd"
+
+[[group.entry]]
+name = "Radeon overclocking"
+items = ["amd_overdrive"]
+about = "Unlocks clock and voltage control in LACT with a kernel parameter. Marks the kernel as tainted"
+presets = ["never"]
+needs = "amd"
+parent = "LACT"
+
+[[group.entry]]
+name = "asusctl"
+items = ["asusctl"]
+about = "Performance profiles, fan curves and keyboard lighting on ASUS laptops"
+presets = ["basics"]
+needs = "asus"
+
+[[group.entry]]
+name = "logiops"
+items = ["logiops"]
+about = "Maps the top button of the Logitech MX Vertical to F12"
+needs = "logitech"
+
+[[group]]
+name = "Gaming"
+tweaks = "Tweaks"
+
+[[group.entry]]
+name = "Steam"
+items = ["steam", "steam-devices"]
+about = "Game store and launcher, with udev rules for controllers"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Wine"
+items = ["wine", "wine-mono", "winetricks"]
+about = "Runs Windows programs. Includes Winetricks and Mono (.NET)"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Protontricks"
+items = ["protontricks"]
+about = "Installs Windows components such as DLLs and fonts into a Steam game's Proton prefix"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "MangoHud"
+items = ["mangohud", "mangohud.i686"]
+about = "Overlay with frame rate, temperatures and CPU/GPU load"
+then = 'Per game. Steam launch options: `mangohud %command%`. Heroic: turn on MangoHud in the game settings'
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Gamescope"
+items = ["gamescope"]
+about = "Runs a game in its own compositor, with upscaling, a frame limit and a custom resolution"
+then = 'Per game. Steam launch options: `gamescope -f -- %command%`'
+presets = ["gaming"]
+
+[[group.entry]]
+name = "vkBasalt"
+items = ["vkBasalt"]
+about = "Adds sharpening, anti-aliasing and color effects to Vulkan games"
+then = 'Per game. Steam launch options: `ENABLE_VKBASALT=1 %command%`'
+
+[[group.entry]]
+name = "Sunshine"
+items = ["sunshine"]
+about = "Streams games and the desktop to devices running Moonlight"
+then = 'Start Sunshine, then set a login at https://localhost:47990'
+
+[[group.entry]]
+name = "AntiMicroX"
+items = ["antimicrox"]
+about = "Maps controller buttons to keyboard and mouse"
+
+[[group.entry]]
+name = "ntsync"
+items = ["ntsync"]
+about = "Handles Windows thread synchronization in the kernel. Used by Proton 11 and recent GE-Proton"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "Disable split-lock mitigation"
+items = ["split-lock-off"]
+about = "Stops the kernel from slowing down games that use split locks, which causes stutter"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "Disable Bluetooth ERTM"
+items = ["bluetooth-ertm-off"]
+about = "Fixes third-party DualShock 4 controllers that disconnect right after pairing"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "DLSS auto-update"
+items = ["dlss-update"]
+about = "Lets NVIDIA's updater give Proton games a newer DLSS version than they come with"
+then = 'Turn on DLSS in the settings of each game'
+presets = ["gaming"]
+needs = "nvidia"
+undo = true
+
+[[group.entry]]
+name = "Shared Proton folder"
+items = ["steam-heroic-proton"]
+about = "Makes Proton versions downloaded in Heroic available in Steam"
+then = 'Restart Steam, then pick the version in a game’s Properties > Compatibility'
+presets = ["gaming"]
+undo = true
+
+[[group]]
+name = "Emulators"
+
+[[group.entry]]
+name = "Snes9x"
+items = ["snes9x-gtk"]
+about = "Super Nintendo emulator"
+
+[[group.entry]]
+name = "EasyRPG Player"
+items = ["easyrpg-player", "liblcf-tools"]
+about = "Runs RPG Maker 2000 and 2003 games. Includes tools to convert their data files"
+
+[[group]]
+name = "Browsers"
+
+[[group.entry]]
+name = "Chromium"
+items = ["chromium"]
+about = "Open-source version of Chrome"
+
+[[group.entry]]
+name = "Tor Browser"
+items = ["torbrowser-launcher"]
+about = "Routes traffic through the Tor network to hide your IP address"
+
+[[group]]
+name = "Chat and email"
+
+[[group.entry]]
+name = "Discord"
+items = ["com.discordapp.Discord"]
+about = "Voice, video and text chat"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Thunderbird"
+items = ["thunderbird"]
+about = "Email, calendar and contacts"
+
+[[group]]
+name = "Video"
+
+[[group.entry]]
+name = "VLC"
+items = ["vlc"]
+about = "Video and audio player"
+presets = ["basics"]
+
+[[group.entry]]
+name = "Jellyfin"
+items = ["org.jellyfin.JellyfinDesktop"]
+about = "Client for a Jellyfin media server"
+
+[[group]]
+name = "Music and audio"
+
+[[group.entry]]
+name = "Spotify"
+items = ["com.spotify.Client"]
+about = "Music streaming"
+
+[[group.entry]]
+name = "Spicetify"
+items = ["spicetify"]
+about = "Themes and extensions for Spotify"
+parent = "Spotify"
+
+[[group.entry]]
+name = "Clementine"
+items = ["clementine"]
+about = "Player for local music files"
+
+[[group.entry]]
+name = "Picard"
+items = ["picard"]
+about = "Tags music files using the MusicBrainz database"
+
+[[group.entry]]
+name = "Kid3"
+items = ["kid3"]
+about = "Edits the tags of music files, one by one or in bulk"
+
+[[group.entry]]
+name = "beets"
+items = ["beets", "chromaprint-tools", "python3-acoustid"]
+about = "Organizes and tags a music library from the terminal. Can identify songs by their sound"
+
+[[group.entry]]
+name = "Easy Effects"
+items = ["easyeffects"]
+about = "Equalizer, compressor and noise reduction for speakers and microphones"
+
+[[group.entry]]
+name = "Blanket"
+items = ["com.rafaelmardojai.Blanket"]
+about = "Plays background sounds such as rain and waves"
+
+[[group]]
+name = "Office"
+
+[[group.entry]]
+name = "LibreOffice"
+items = ["libreoffice"]
+about = "Documents, spreadsheets and presentations"
+
+[[group.entry]]
+name = "Kate"
+items = ["kate"]
+about = "Text editor with tabs and syntax highlighting"
+
+[[group.entry]]
+name = "FocusWriter"
+items = ["focuswriter"]
+about = "Full-screen writing app"
+
+[[group.entry]]
+name = "Calibre"
+items = ["calibre"]
+about = "Manages, converts and reads e-books"
+
+[[group.entry]]
+name = "PDF Arranger"
+items = ["pdfarranger"]
+about = "Merges, splits, rotates and reorders PDF pages"
+
+[[group]]
+name = "Files and backup"
+
+[[group.entry]]
+name = "Syncthing"
+items = ["syncthing"]
+about = "Syncs folders between your devices without a cloud service"
+then = 'Start it with: `systemctl --user enable --now syncthing`'
+
+[[group.entry]]
+name = "Google Drive for Dolphin"
+items = ["kio-gdrive"]
+about = "Opens your Google Drive in KDE's file manager"
+needs = "kde"
+
+[[group.entry]]
+name = "qBittorrent"
+items = ["qbittorrent"]
+about = "BitTorrent client"
+
+[[group.entry]]
+name = "restic"
+items = ["restic"]
+about = "Encrypted, incremental backups from the terminal"
+
+[[group.entry]]
+name = "Gear Lever"
+items = ["it.mijorus.gearlever"]
+about = "Adds AppImages to the app menu and updates them"
+
+[[group.entry]]
+name = "unrar"
+items = ["unrar"]
+about = "Extracts RAR archives"
+presets = ["basics"]
+
+[[group]]
+name = "Graphics"
+
+[[group.entry]]
+name = "Krita"
+items = ["krita"]
+about = "Digital painting"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Inkscape"
+items = ["inkscape"]
+about = "Vector graphics editor"
+presets = ["creator"]
+
+[[group.entry]]
+name = "OpenTabletDriver"
+items = ["opentabletdriver"]
+about = "Driver for drawing tablets, with area and button settings"
+then = 'Start it with: `systemctl --user enable --now opentabletdriver`'
+presets = ["creator"]
+
+[[group]]
+name = "Audio production"
+
+[[group.entry]]
+name = "Audacity"
+items = ["audacity"]
+about = "Records and edits audio"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Ardour"
+items = ["ardour8"]
+about = "Multitrack recording, mixing and MIDI"
+presets = ["creator"]
+
+[[group.entry]]
+name = "LMMS"
+items = ["lmms", "fluidsynth"]
+about = "Makes music with synthesizers, samples and a beat editor. Includes FluidSynth"
+presets = ["creator"]
+
+[[group]]
+name = "Development"
+
+[[group.entry]]
+name = "Zed"
+items = ["zed"]
+about = "Code editor"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Godot"
+items = ["godot"]
+about = "2D and 3D game engine"
+presets = ["creator"]
+
+[[group.entry]]
+name = "uv"
+items = ["uv"]
+about = "Installs Python versions, packages and tools"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Ruff"
+items = ["ruff"]
+about = "Python linter and formatter"
+presets = ["developer"]
+parent = "uv"
+
+[[group.entry]]
+name = "basedpyright"
+items = ["basedpyright"]
+about = "Python type checker"
+presets = ["developer"]
+parent = "uv"
+
+[[group.entry]]
+name = "pre-commit"
+items = ["pre-commit"]
+about = "Runs checks before each Git commit"
+presets = ["developer"]
+parent = "uv"
+
+[[group.entry]]
+name = "Rust"
+items = ["rustup"]
+about = "rustup with the stable toolchain, Clippy and rust-analyzer"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Node.js"
+items = ["nodejs{{ nodejs_major }}-bin", "nodejs{{ nodejs_major }}-npm-bin"]
+about = "JavaScript runtime, with npm"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Go"
+items = ["golang"]
+about = "Go compiler and tools"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Podman"
+items = ["podman"]
+about = "Runs containers without a daemon. Compatible with Docker images"
+presets = ["developer"]
+
+[[group.entry]]
+name = "ADB and Fastboot"
+items = ["android-tools"]
+about = "Android debugging and flashing tools"
+
+[[group.entry]]
+name = "MinGW"
+items = ["mingw32-gcc", "mingw64-gcc"]
+about = "Compiles C code into 32-bit and 64-bit Windows programs"
+
+[[group.entry]]
+name = "Ollama"
+items = ["with_ollama"]
+about = "Runs AI language models locally"
+presets = ["never"]
+
+[[group.entry]]
+name = "ansible-lint"
+items = ["python3-ansible-lint"]
+about = "Checks Ansible playbooks for mistakes"
+
+[[group]]
+name = "Terminal"
+
+[[group.entry]]
+name = "Kitty"
+items = ["kitty"]
+about = "GPU-accelerated terminal. Becomes the default terminal in KDE"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Starship"
+items = ["starship"]
+about = "Shell prompt that shows the Git branch, language versions and more"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Cousine Nerd Font"
+items = ["nerd-font"]
+about = "Monospace font with the icons that Starship and lsd use"
+then = 'Choose the font in the settings of your terminal'
+presets = ["developer"]
+
+[[group.entry]]
+name = "tmux"
+items = ["tmux"]
+about = "Splits a terminal into panes and keeps sessions running"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Vim"
+items = ["vim-enhanced"]
+about = "Text editor"
+presets = ["developer"]
+
+[[group.entry]]
+name = "ripgrep"
+items = ["ripgrep"]
+about = "Searches text in files, faster than grep"
+presets = ["developer"]
+
+[[group.entry]]
+name = "lsd"
+items = ["lsd"]
+about = "ls with colors and icons"
+presets = ["developer"]
+
+[[group.entry]]
+name = "btop"
+items = ["btop"]
+about = "Shows CPU, memory, disk and network use, and processes"
+presets = ["developer"]
+
+[[group.entry]]
+name = "GNU Stow"
+items = ["stow"]
+about = "Manages dotfiles with symlinks"
+
+[[group]]
+name = "System tools"
+
+[[group.entry]]
+name = "SSH server"
+items = ["enable_sshd"]
+about = "Allows logging in to this computer over the network"
+presets = ["never"]
+
+[[group.entry]]
+name = "ksshaskpass"
+items = ["ksshaskpass"]
+about = "Asks for SSH key passphrases in a dialog and stores them in KWallet"
+needs = "kde"
+
+[[group.entry]]
+name = "mtr"
+items = ["mtr"]
+about = "Shows packet loss and delay at each hop to a server"
+
+[[group.entry]]
+name = "tcpdump"
+items = ["tcpdump"]
+about = "Captures network traffic"
+
+[[group.entry]]
+name = "evtest"
+items = ["evtest"]
+about = "Shows raw events from keyboards, mice and controllers"
+
+[[group.entry]]
+name = "Vulkan tools"
+items = ["vulkan-tools"]
+about = "vulkaninfo and vkcube, to check Vulkan support"
+
+[[group.entry]]
+name = "compsize"
+items = ["compsize"]
+about = "Shows how much space Btrfs compression saves"
+
+[[group]]
+name = "Security"
+
+[[group.entry]]
+name = "KeePassXC"
+items = ["keepassxc"]
+about = "Password manager that stores passwords in a local file"
+
+[[group.entry]]
+name = "Bitwarden"
+items = ["com.bitwarden.desktop"]
+about = "Password manager that syncs through a Bitwarden account"
+
+[[group.entry]]
+name = "Quad9 DNS"
+items = ["quad9-dns"]
+about = "Encrypts DNS lookups and blocks known malicious sites. Wifi login pages may not open"
+undo = true
+
+[[group.entry]]
+name = "ClamAV"
+items = ["clamav", "clamav-freshclam"]
+about = "Virus scanner for manual scans, with daily signature updates"
+
+[[group]]
+name = "Control Room"
+page = """
+A control panel for your own Linux machines: this computer, plus others it reaches over SSH. \
+Nothing has to be installed on the other machines."""
+link = "https://github.com/nullscry/control-room"
+features = [
+    ["Overview", "Uptime, load, memory, temperature, disk space and failed services of every machine"],
+    ["Services", "Start, stop and restart systemd services, read their logs, turn autostart on or off"],
+    ["Checks and actions", "Runs your own Bash checks and shows a button for the fix when one fails"],
+    ["Network", "Tests the connection and lists the devices on your network, marking new ones"],
+    ["Syncthing", "Shows sync status and resolves conflicts: keep either copy or merge them"],
+    ["Maintenance", "Disk health (SMART, Btrfs), plus journal, crash dump and cache cleanup"],
+    ["Hardware", "Lists parts with their drivers and firmware, and available firmware updates"],
+]
+
+[[group.entry]]
+name = "Control Room"
+items = ["with_control_room"]
+about = "Machines, services and checks are set up in a text file"
+presets = ["never"]
+
+[[group]]
+name = "KDE apps"
+cleanup = true
+
+[[group.entry]]
+name = "KMail, Kontact and KOrganizer"
+items = ["kmail", "kontact", "korganizer", "kaddressbook", "kalendarac", "kdepim-addons"]
+about = "Also removes KAddressBook and the Akonadi service"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "Discover"
+items = ["plasma-discover", "plasma-discover-notifier"]
+about = "App store and update notifications. Updates then need dnf and flatpak in the terminal"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "KMahjongg, KMines and KPatience"
+items = ["kmahjongg", "kmines", "kpat"]
+about = "Games"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "Elisa and Dragon Player"
+items = ["elisa-player", "dragon"]
+about = "Music and video player"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "KWrite"
+items = ["kwrite"]
+about = "Text editor"
+presets = ["never"]
+needs = "kde"

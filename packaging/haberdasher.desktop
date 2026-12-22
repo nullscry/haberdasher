@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Haberdasher
+GenericName=Fedora Setup
+Comment=Pick drivers, codecs, apps and tweaks for Fedora and install them
+Exec=haberdasher
+Icon=haberdasher
+Terminal=false
+Categories=System;PackageManager;
+Keywords=setup;install;drivers;codecs;gaming;
+StartupWMClass=haberdasher

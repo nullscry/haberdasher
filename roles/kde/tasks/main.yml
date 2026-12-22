@@ -1,7 +1,20 @@
 # KDE Plasma only (skipped on GNOME and other spins).
 
+# Plasma only writes this file once a setting changes. Existing files are left alone.
+- name: KDE settings file
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ target_home }}/.config/kdeglobals"
+    force: false
+    mode: "0600"
+  register: _kdeglobals
+  when: "'kitty' in dnf_packages_all"
+
 - name: kitty as the default terminal
-  become: false
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
   community.general.ini_file:
     path: "{{ target_home }}/.config/kdeglobals"
     section: General
@@ -12,17 +25,41 @@
   loop:
     - { key: TerminalApplication, value: kitty }
     - { key: TerminalService, value: kitty.desktop }
+  when:
+    - "'kitty' in dnf_packages_all"
+    - not (ansible_check_mode and _kdeglobals is changed) # not there in a dry run
 
 # Only installed names: dnf fails a removal on unknown names, and the KDE spin's
 # package set shifts between releases.
-- name: Remove unwanted KDE apps (PIM suite, Discover, games, ...)
+- name: Find unwanted KDE apps
   vars:
     _installed: "{{ ansible_facts.packages.keys() | list }}"
-    _remove: >-
-      {{ (_installed | select('match', '^akonadi') | list)
+    # Removing akonadi would take any of these along, so only when none is kept.
+    _pim: [kmail, kontact, korganizer, kaddressbook]
+  ansible.builtin.set_fact:
+    _kde_remove: >-
+      {{ (_installed | select('match', '^akonadi') | list if _pim is subset(kde_unwanted) else [])
          + (kde_unwanted | select('in', _installed) | list) }}
+
+# The dnf module's autoremove takes every unneeded package on the system, not
+# just these apps' dependencies. The dnf command does it right, so ask it.
+- name: Find what only those KDE apps need
+  ansible.builtin.command:
+    argv: "{{ ['dnf', 'remove', '--assumeno'] + _kde_remove }}"
+  environment:
+    LC_ALL: C.UTF-8
+  register: _kde_preview
+  changed_when: false
+  failed_when: false # --assumeno always exits non-zero
+  check_mode: false
+  when: _kde_remove | length > 0
+
+- name: Remove unwanted KDE apps (PIM suite, Discover, games, ...)
+  vars:
+    # Package lines look like " name  x86_64  0:1.2-3.fc45  updates  1.0 MiB".
+    _with_deps: "{{ _kde_preview.stdout | default('') | regex_findall('(?m)^ (\\S+) +(?:x86_64|i686|aarch64|noarch) +\\d+:') }}"
   ansible.builtin.dnf:
-    name: "{{ _remove }}"
+    name: "{{ (_kde_remove + _with_deps) | unique }}"
     state: absent
-    autoremove: true
-  when: _remove | length > 0
+    autoremove: false
+  when: _kde_remove | length > 0

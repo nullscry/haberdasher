@@ -15,4 +15,18 @@ jobs:
       # Also syntax-checks the playbook; installs the collections in
       # requirements.yml first.
       - run: ansible-lint
-      - run: shellcheck bootstrap.sh
+      - run: shellcheck -x bootstrap.sh app/run-as-root.sh tests/vm.sh
+
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      # A software Vulkan driver: the tests draw the pages.
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked

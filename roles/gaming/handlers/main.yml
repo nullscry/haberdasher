@@ -6,3 +6,17 @@
   ansible.builtin.shell: echo 1 > /sys/module/bluetooth/parameters/disable_ertm
   changed_when: true
   failed_when: false
+
+# 1 is the kernel's default.
+- name: Undo split-lock-off now
+  ansible.builtin.command: sysctl -w kernel.split_lock_mitigate=1
+  changed_when: true
+
+- name: Undo bluetooth-ertm-off now
+  ansible.builtin.shell: echo 0 > /sys/module/bluetooth/parameters/disable_ertm
+  changed_when: true
+  failed_when: false
+
+- name: Undo ntsync now
+  ansible.builtin.debug:
+    msg: ntsync stays loaded until the next restart.
