@@ -63,7 +63,7 @@ fn everything_stays_safe() {
     assert_eq!(picks["enable_sshd"], false);
     assert_eq!(picks["undo_steps"], serde_json::json!([]));
     // Not for this computer.
-    assert!(!wants(&app, "Radeon control panel") && !wants(&app, "ASUS laptop controls"));
+    assert!(!wants(&app, "LACT") && !wants(&app, "asusctl"));
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn applied_tweaks_can_be_taken_back_but_apps_stay() {
 #[test]
 fn options_follow_their_app() {
     let mut app = app(sample());
-    let (spotify, themes) = (id(&app, "Spotify"), id(&app, "Spotify themes"));
+    let (spotify, themes) = (id(&app, "Spotify"), id(&app, "Spicetify"));
     app.choose([themes], true);
     assert!(!app.wanted.contains(&themes));
     app.choose([spotify], true);
@@ -104,7 +104,7 @@ fn tweaks_tick_together_and_alone() {
     (start.step, start.group) = (CHOOSE, 1);
     let mut harness = harness(start, 1000.0);
     let count = |app: &App| app.wanted.iter().filter(|i| i.0 == 1 && app.catalog.entry(**i).undo).count();
-    for (click, expected) in [("Gaming tweaks", 5), ("ntsync", 4), ("Gaming tweaks", 5), ("Gaming tweaks", 0), ("Newest DLSS", 1)] {
+    for (click, expected) in [("Tweaks", 5), ("ntsync", 4), ("Tweaks", 5), ("Tweaks", 0), ("DLSS auto-update", 1)] {
         harness.get_by_role_and_label(egui::accesskit::Role::CheckBox, click).click();
         harness.run_steps(3);
         assert_eq!(count(harness.state()), expected, "after {click}");
@@ -131,7 +131,7 @@ fn screenshots() {
         app.presets.insert("gaming");
         app.group = 1;
         app.update_wanted();
-        let split_lock = id(&app, "No split-lock slowdown");
+        let split_lock = id(&app, "Disable split-lock mitigation");
         app.choose([split_lock], false);
         app.step = [WELCOME, HARDWARE, CHOOSE, REVIEW, INSTALL, INSTALL, FINISH][step];
         if step > 3 {

@@ -241,7 +241,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.add_space(4.0);
                 ui.label(RichText::new("HABERDASHER").strong().size(16.0).color(EMBER));
-                ui.label(RichText::new("Fits your Fedora").size(12.5).color(GREY));
+                ui.label(RichText::new("Fedora setup").size(12.5).color(GREY));
             });
         });
         ui.add_space(16.0);
@@ -317,7 +317,7 @@ impl App {
                 let ready = self.system.as_ref().is_some_and(|s| s.unsupported.is_none());
                 let (label, enabled) = match self.step {
                     WELCOME => ("Get started", true),
-                    REVIEW => (if self.dry_run { "Preview" } else { "Install" }, ready && self.has_changes()),
+                    REVIEW => (if self.dry_run { "Start dry run" } else { "Install" }, ready && self.has_changes()),
                     INSTALL if stopped => ("Try again", true),
                     INSTALL => ("Continue", status == Some(Status::Done)),
                     FINISH => ("Close", true),
@@ -338,13 +338,13 @@ impl App {
                     }
                 }
                 if self.step == REVIEW && ready && !self.has_changes() {
-                    ui.label(RichText::new("Nothing new is picked").color(AMBER));
+                    ui.label(RichText::new("Nothing to install").color(AMBER));
                 }
                 if self.step == FINISH {
                     if !self.dry_run && ui.add(egui::Button::new("Restart…").min_size(egui::vec2(90.0, 30.0))).clicked() {
                         self.dialog = Some(Dialog::Restart);
                     }
-                    if ui.add(egui::Button::new("Change something").min_size(egui::vec2(90.0, 30.0))).clicked() {
+                    if ui.add(egui::Button::new("Back to selection").min_size(egui::vec2(90.0, 30.0))).clicked() {
                         self.start_over();
                     }
                 }
@@ -405,11 +405,11 @@ impl App {
         let Some(dialog) = self.dialog else { return };
         let (heading, text, yes) = match dialog {
             Dialog::Close => (
-                "Close while it's still working?",
-                "The installation goes on in the background, but you won't see questions about drivers: it stops at one after an hour. The output is in /var/log/haberdasher.log.",
-                "Close the window",
+                "Close during installation?",
+                "It continues in the background and logs to /var/log/haberdasher.log. If it has to ask about a driver, it waits an hour and then stops.",
+                "Close",
             ),
-            Dialog::Restart => ("Restart the computer now?", "Save your work in other apps first.", "Restart"),
+            Dialog::Restart => ("Restart now?", "Unsaved work in other apps is lost.", "Restart"),
         };
         let response = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| {
             ui.set_max_width(420.0);

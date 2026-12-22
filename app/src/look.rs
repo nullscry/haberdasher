@@ -17,11 +17,11 @@ pub const TEXT: Color32 = Color32::from_rgb(190, 195, 205);
 
 pub fn group_color(name: &str) -> Color32 {
     match name {
-        "Essentials" => GREEN,
-        "Play games" | "Retro and emulation" | "Make things" => PINK,
-        "Write code" | "Terminal" | "Troubleshooting" => CYAN,
-        "Watch and listen" => VIOLET,
-        "Privacy and backup" => PERIWINKLE,
+        "Drivers and codecs" => GREEN,
+        "Gaming" | "Emulators" => PINK,
+        "Development" | "Terminal" | "System tools" => CYAN,
+        "Video" | "Music and audio" | "Graphics" | "Audio production" => VIOLET,
+        "Security" => PERIWINKLE,
         _ => SKY,
     }
 }
@@ -37,7 +37,9 @@ pub fn section(ui: &mut egui::Ui, name: &str, tint: Color32) {
 pub fn title(ui: &mut egui::Ui, text: &str, sub: &str) {
     ui.add_space(4.0);
     ui.label(RichText::new(text).size(25.0).strong().color(SKY));
-    ui.label(RichText::new(sub).color(GREY));
+    if !sub.is_empty() {
+        ui.label(RichText::new(sub).color(GREY));
+    }
     ui.add_space(8.0);
 }
 

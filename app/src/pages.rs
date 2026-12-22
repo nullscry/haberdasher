@@ -5,23 +5,23 @@ use crate::{App, Id};
 use eframe::egui::{self, Color32, RichText};
 
 const PRESETS: [(&str, &str, &str, Color32); 4] = [
-    ("gaming", "Gaming", "Steam, Wine, overlays, Discord and performance tweaks", PINK),
-    ("developer", "Developer", "Zed, Python, Rust, Node.js, containers and a better terminal", CYAN),
-    ("creator", "Creator", "Drawing, music, audio and game making", VIOLET),
-    ("everything", "Everything", "The whole collection. Removes nothing", AMBER),
+    ("gaming", "Gaming", "Steam, Wine, MangoHud, Gamescope, Discord and tweaks", PINK),
+    ("developer", "Developer", "Zed, Python, Rust, Node.js, Go, Podman and terminal tools", CYAN),
+    ("creator", "Creator", "Krita, Inkscape, Audacity, Ardour, LMMS and Godot", VIOLET),
+    ("everything", "Everything", "All apps and tweaks, except servers and overclocking", AMBER),
 ];
 
 /// The playbook's roles as shown on the Install page.
 const PARTS: [(&str, &str); 12] = [
-    ("facts", "Check this computer"),
+    ("facts", "Hardware detection"),
     ("repos", "Package sources"),
-    ("codecs", "Video and audio formats"),
+    ("codecs", "Multimedia codecs"),
     ("network", "Network"),
     ("gpu_nvidia", "NVIDIA driver"),
-    ("gpu_amd", "Radeon tools"),
+    ("gpu_amd", "LACT"),
     ("apps", "Apps"),
-    ("user_tools", "Tools in your home folder"),
-    ("gaming", "Games and tweaks"),
+    ("user_tools", "User tools"),
+    ("gaming", "Gaming"),
     ("hardware", "Hardware fixes"),
     ("kde", "KDE settings"),
     ("ollama", "Ollama"),
@@ -32,15 +32,11 @@ impl App {
         ui.vertical_centered(|ui| {
             ui.add_space(6.0);
             self.logo(ui, 245.0);
-            ui.label(RichText::new("Let's fit your Fedora").size(30.0).strong().color(EMBER));
-            ui.label(RichText::new("Drivers, video formats, apps and tools, matched to your hardware.").size(15.0).color(TEXT));
+            ui.label(RichText::new("Set up your Fedora").size(30.0).strong().color(EMBER));
+            ui.label(RichText::new("Installs drivers, codecs, apps and tweaks.").size(15.0).color(TEXT));
         });
         ui.add_space(16.0);
-        let question = if self.saved.is_some() {
-            "Welcome back. Your earlier choices are loaded; pick something here to add to them."
-        } else {
-            "What is this computer for? Pick any, or none for just the essentials."
-        };
+        let question = if self.saved.is_some() { "Your choices from last time are loaded. Presets add to them." } else { "Presets" };
         ui.label(RichText::new(question).size(15.0).color(WHITE));
         ui.add_space(4.0);
         let gap = 10.0;
@@ -77,16 +73,14 @@ impl App {
                 }
             }
         });
-        ui.add_space(10.0);
-        ui.label(RichText::new("You can change every single choice later, and nothing happens before you review it.").color(GREY));
     }
 
     pub fn hardware_page(&mut self, ui: &mut egui::Ui) {
-        title(ui, "Your hardware", "This is what we found, and what haberdasher does about it.");
+        title(ui, "Your hardware", "");
         let Some(system) = &self.system else {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Looking at your computer…");
+                ui.label("Detecting hardware…");
             });
             return;
         };
@@ -96,9 +90,9 @@ impl App {
             graphics.push(if gpu.starts_with("NVIDIA") {
                 (gpu.clone(), "NVIDIA driver", "asks before installing", AMBER)
             } else if gpu.starts_with("AMD") && system.amd {
-                (gpu.clone(), "Driver included in Fedora", "control panel is optional", SKY)
+                (gpu.clone(), "Driver included in Fedora", "LACT optional", SKY)
             } else {
-                (gpu.clone(), "Driver included in Fedora", "nothing to do", GREEN)
+                (gpu.clone(), "Driver included in Fedora", "", GREEN)
             });
         }
         if system.nvidia && system.secure_boot {
@@ -106,26 +100,26 @@ impl App {
         }
         let mut devices: Vec<Row> = Vec::new();
         if system.mt7922 {
-            devices.push(("MediaTek MT7922 wifi".into(), "Fix for dropped connections", "applied automatically", SKY));
+            devices.push(("MediaTek MT7922 wifi".into(), "Turns off power saving to prevent dropped connections", "automatic", SKY));
         }
         if system.logitech {
-            devices.push(("Logitech device".into(), "Button remap for the MX Vertical", "optional", SKY));
+            devices.push(("Logitech device".into(), "logiops, for the MX Vertical", "optional", SKY));
         }
         if system.asus {
-            devices.push(("ASUS laptop".into(), "Profiles and fan control", "optional", SKY));
+            devices.push(("ASUS laptop".into(), "asusctl", "optional", SKY));
         }
         let mut computer: Vec<Row> = vec![match &system.unsupported {
-            None => (system.os.clone(), "Supported", "ready", GREEN),
-            Some(_) => (system.os.clone(), "Not supported", "can't continue", RED),
+            None => (system.os.clone(), "Supported", "", GREEN),
+            Some(_) => (system.os.clone(), "Not supported", "", RED),
         }];
         if let Some(free) = system.free_gb {
             // Everything together is around 30 GB.
             let (what, tint) = if free < 15 {
-                ("Very little", RED)
+                ("Too little for most selections", RED)
             } else if free < 40 {
-                ("Enough for a selection", AMBER)
+                ("Not enough for everything", AMBER)
             } else {
-                ("Plenty", GREEN)
+                ("", GREEN)
             };
             computer.push((format!("{free} GB free"), what, "", tint));
         }
@@ -164,9 +158,9 @@ impl App {
 
     pub fn choose_page(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.vertical(|ui| title(ui, "Choose what you want", "Tick a whole group, or open it and pick."));
+            ui.vertical(|ui| title(ui, "Choose what to install", ""));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Search apps…").desired_width(190.0));
+                ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Search…").desired_width(190.0));
             });
         });
         egui::Panel::left("groups").exact_size(235.0).resizable(false).show(ui, |ui| {
@@ -214,7 +208,7 @@ impl App {
                     }
                 }
                 if !found {
-                    ui.label(RichText::new("Nothing matches your search.").color(GREY));
+                    ui.label(RichText::new("No results").color(GREY));
                 }
             });
         });
@@ -223,7 +217,6 @@ impl App {
     fn entries(&mut self, ui: &mut egui::Ui, g: usize, ids: &[Id]) {
         let group = &self.catalog.groups[g];
         section(ui, &group.name, group_color(&group.name));
-        ui.label(RichText::new(&group.about).color(GREY));
         ui.add_space(4.0);
         let heading = group.tweaks.clone();
         let mut heading_shown = false;
@@ -248,7 +241,7 @@ impl App {
         if ui.add(egui::Checkbox::new(&mut on, label).indeterminate(ticked > 0 && ticked < all.len())).changed() {
             self.choose(all, on);
         }
-        ui.label(RichText::new("System settings. Untick one to take it back").color(GREY));
+        ui.label("");
         ui.end_row();
     }
 
@@ -272,16 +265,18 @@ impl App {
                 if installed {
                     let undo = !self.wanted.contains(&id) && entry.undo;
                     let (text, tint) = if undo {
-                        ("Will be undone", AMBER)
+                        ("Will be reverted", AMBER)
                     } else if entry.undo {
-                        ("Set up", GREEN)
+                        ("Applied", GREEN)
                     } else {
                         ("Installed", GREEN)
                     };
                     ui.label(RichText::new(text).size(11.0).color(tint));
                 }
-                let items = entry.items.join(", ").replace("{{ nodejs_major }}", crate::catalog::setting("nodejs_major"));
-                ui.label(RichText::new(items).size(11.0).color(GREY));
+                let packages = entry.packages();
+                if !packages.is_empty() {
+                    ui.label(RichText::new(packages).size(11.0).color(GREY));
+                }
             });
         });
         ui.end_row();
@@ -295,15 +290,15 @@ impl App {
     }
 
     pub fn review_page(&mut self, ui: &mut egui::Ui) {
-        title(ui, "Review the changes", "Nothing has changed yet.");
+        title(ui, "Review", "");
         if let Some(error) = &self.error {
             ui.label(RichText::new(error).color(RED));
         }
-        section(ui, "Install and set up", GREEN);
+        section(ui, "Install", GREEN);
         let new: Vec<(usize, Vec<Id>)> =
             self.picking_groups().into_iter().map(|g| (g, self.new_in(g))).filter(|(_, ids)| !ids.is_empty()).collect();
         if new.is_empty() {
-            ui.label(RichText::new("Nothing new. Everything you picked is already there.").color(GREY));
+            ui.label(RichText::new("Everything selected is already installed.").color(GREY));
         }
         egui::Grid::new("review").num_columns(2).spacing([18.0, 7.0]).show(ui, |ui| {
             for (g, ids) in &new {
@@ -314,45 +309,42 @@ impl App {
             }
         });
         ui.label(
-            RichText::new("Always included: RPM Fusion and Flathub as package sources, DNF settings, and fixes for the hardware we found.")
+            RichText::new("Also adds RPM Fusion and Flathub, sets DNF options, and applies fixes for detected hardware.")
                 .size(12.0)
                 .color(GREY),
         );
         let undo = self.undo();
         if !undo.is_empty() {
             ui.add_space(6.0);
-            section(ui, "Take back", AMBER);
+            section(ui, "Revert", AMBER);
             ui.label(RichText::new(self.names(&undo)).color(TEXT));
         }
         let driver = new.iter().flat_map(|(_, ids)| ids).any(|id| self.catalog.entry(*id).items == ["nvidia"]);
         if driver {
             ui.add_space(6.0);
-            section(ui, "Needs your OK", PINK);
-            note(
-                ui,
-                AMBER,
-                "NVIDIA driver: you'll see the exact packages and kernel settings during the installation, and nothing happens to the driver before you agree.",
-            );
+            section(ui, "Asks first", PINK);
+            note(ui, AMBER, "NVIDIA driver: shows the packages and kernel parameters and waits for your answer.");
         }
         self.cleanup(ui);
         ui.add_space(6.0);
         section(ui, "Options", SKY);
-        ui.checkbox(&mut self.upgrade, "Also update everything that is already installed (recommended on a fresh Fedora)");
-        ui.checkbox(&mut self.dry_run, "Only show what would change, without changing anything");
+        ui.checkbox(&mut self.upgrade, "Update all installed packages (recommended on a fresh install)");
+        ui.checkbox(&mut self.dry_run, "Dry run: show what would change, install nothing");
     }
 
     fn cleanup(&mut self, ui: &mut egui::Ui) {
         let ids: Vec<Id> = self.catalog.ids().filter(|id| self.catalog.groups[id.0].cleanup && self.visible(*id)).collect();
-        let Some(first) = ids.first() else { return };
+        if ids.is_empty() {
+            return;
+        }
         ui.add_space(6.0);
-        section(ui, "Clean up (optional)", AMBER);
-        ui.label(RichText::new(&self.catalog.groups[first.0].about).color(GREY));
+        section(ui, "Remove KDE apps (optional)", AMBER);
         ui.add_space(2.0);
         egui::Grid::new("cleanup").num_columns(2).spacing([18.0, 5.0]).show(ui, |ui| {
             for id in ids {
                 let mut on = self.wanted.contains(&id);
                 let entry = self.catalog.entry(id);
-                let label = RichText::new(format!("Remove {}", entry.name)).color(if on { AMBER } else { WHITE });
+                let label = RichText::new(&entry.name).color(if on { AMBER } else { WHITE });
                 let clicked = ui.checkbox(&mut on, label).changed();
                 ui.label(RichText::new(&entry.about).color(GREY));
                 ui.end_row();
@@ -381,15 +373,13 @@ impl App {
         let Some(run) = &self.run else { return };
         let progress = run.progress();
         let (heading, sub) = match (progress.status, self.dry_run) {
-            (Status::Running, false) => ("Setting things up", "You can keep using your computer."),
-            (Status::Running, true) => ("Checking what would change", "Nothing is changed."),
-            (Status::Done, false) => ("All done", "Everything you picked is set up."),
-            (Status::Done, true) => ("Preview finished", "Nothing was changed. The output below shows what would be."),
-            (Status::NotAllowed, _) => ("Nothing was changed", "The password dialog was closed or the password was wrong."),
-            (Status::Busy, _) => ("Already running", "Another haberdasher installation hasn't finished yet."),
-            (Status::Failed, _) => {
-                ("It stopped before the end", "What was already installed stays. Trying again continues where it stopped.")
-            }
+            (Status::Running, false) => ("Installing", ""),
+            (Status::Running, true) => ("Dry run", "Nothing is installed or changed."),
+            (Status::Done, false) => ("Installation finished", ""),
+            (Status::Done, true) => ("Dry run finished", "The output lists what would change."),
+            (Status::NotAllowed, _) => ("Not started", "The password dialog was closed or the password was wrong."),
+            (Status::Busy, _) => ("Already running", "Another installation is still in progress."),
+            (Status::Failed, _) => ("Installation failed", "Finished steps are kept. Try again to continue."),
         };
         title(ui, heading, sub);
         let tint = match progress.status {
@@ -480,13 +470,9 @@ impl App {
     pub fn question(&mut self, ui: &mut egui::Ui, question: &Question) {
         ui.set_width(660.0);
         let kernel = question.title.starts_with("Kernel");
-        let heading = if kernel { "Change the kernel settings?".to_string() } else { format!("Install the {}?", question.title) };
+        let heading = if kernel { "Change kernel parameters?".to_string() } else { format!("Install the {}?", question.title) };
         ui.label(RichText::new(heading).size(19.0).strong().color(WHITE));
-        let about = if kernel {
-            "These settings are used every time the computer starts. They take effect after a restart."
-        } else {
-            "This changes how your screen is driven. These are the exact packages:"
-        };
+        let about = if kernel { "Takes effect after a restart." } else { "Packages:" };
         ui.label(RichText::new(about).color(TEXT));
         ui.add_space(6.0);
         egui::Frame::new().fill(Color32::from_gray(18)).inner_margin(8.0).corner_radius(5.0).show(ui, |ui| {
@@ -498,8 +484,8 @@ impl App {
         });
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            let yes = ui.add(big_button(if kernel { "Yes, change them" } else { "Yes, install it" }, GREEN)).clicked();
-            let no = ui.add(egui::Button::new("No, stop here").min_size(egui::vec2(120.0, 30.0))).clicked();
+            let yes = ui.add(big_button(if kernel { "Change" } else { "Install" }, GREEN)).clicked();
+            let no = ui.add(egui::Button::new("Cancel installation").min_size(egui::vec2(120.0, 30.0))).clicked();
             if (yes || no)
                 && let Some(run) = &self.run
                 && let Err(error) = run.answer(yes)
@@ -513,24 +499,17 @@ impl App {
         let changed = self.run.as_ref().map_or(0, |r| r.progress().changed);
         let count = if changed == 1 { "1 change".to_string() } else { format!("{changed} changes") };
         if self.dry_run {
-            title(ui, "That was a preview", "Nothing was changed.");
+            title(ui, "Dry run finished", "Nothing was installed or changed.");
             section(ui, "Result", GREEN);
             note(ui, GREEN, &format!("{count} would be made."));
-            note(ui, SKY, "Go back with \"Change something\", then install for real.");
             return;
         }
-        title(ui, "Your Fedora is ready", "Restart once so drivers and system settings take effect.");
+        title(ui, "Finished", "Restart to load new drivers and system settings.");
         if let Some(error) = &self.error {
             ui.label(RichText::new(error).color(RED));
         }
         section(ui, "Result", GREEN);
         note(ui, GREEN, &format!("{count} made."));
-        note(ui, GREEN, "Your choices are saved for next time.");
-        ui.add_space(8.0);
-        section(ui, "Come back later", SKY);
-        ui.label(
-            RichText::new("Open haberdasher again to add apps or take back a tweak. To remove an app, use your software store.")
-                .color(TEXT),
-        );
+        note(ui, GREEN, "Your choices are saved in ~/.config/haberdasher/picks.json.");
     }
 }

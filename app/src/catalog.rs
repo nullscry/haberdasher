@@ -26,7 +26,6 @@ pub struct Entry {
 #[serde(deny_unknown_fields)]
 pub struct Group {
     pub name: String,
-    pub about: String,
     /// Ticked entries are uninstalled.
     #[serde(default)]
     pub cleanup: bool,
@@ -34,6 +33,17 @@ pub struct Group {
     pub tweaks: Option<String>,
     #[serde(rename = "entry")]
     pub entries: Vec<Entry>,
+}
+
+impl Entry {
+    /// The packages behind it, unless that only repeats the name.
+    pub fn packages(&self) -> String {
+        let internal = |item: &String| SETTINGS.contains(&item.as_str()) || list_items("steps").contains(&item.as_str());
+        let plain = |text: &str| text.to_lowercase().replace([' ', '-'], "");
+        let names: Vec<String> =
+            self.items.iter().filter(|i| !internal(i)).map(|i| i.replace("{{ nodejs_major }}", setting("nodejs_major"))).collect();
+        if names.len() == 1 && plain(&names[0]) == plain(&self.name) { String::new() } else { names.join(", ") }
+    }
 }
 
 /// An entry's place: group, then entry.
