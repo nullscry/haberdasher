@@ -9,3 +9,4 @@ Shared steps other roles call with `import_role` + `tasks_from`; it is not in
 - `kernel_args` (`kernel_args`): adds missing kernel command-line arguments
   with grubby, after the same confirmation.
 - `copr` (`copr`: `owner/project`): enables a COPR repository once.
+- `ask`: the question both of those use, on the terminal or in the app.

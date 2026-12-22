@@ -53,7 +53,7 @@ The roles:
 - **gpu_nvidia / gpu_amd**: the NVIDIA driver (akmod) + nouveau blacklist / LACT + nvtop for Radeon
 - **apps**: the dnf and Flatpak apps, OpenTabletDriver, Sunshine
 - **user_tools**: uv + Python tools, rustup, Zed, Spicetify, a Nerd Font, Starship
-- **gaming**: Steam, Wine, MangoHud, gamescope, Steam Input udev rules, ntsync, split-lock penalty off, Steam ⇄ Heroic shared Proton folder, Proton environment
+- **gaming**: Steam, Wine, MangoHud, gamescope, ntsync, split-lock penalty off, Steam ⇄ Heroic shared Proton folder, Proton environment
 - **hardware**: MT7922 wifi fixes, Logitech MX Vertical button remap (logiops), USB Ethernet autosuspend off, stable GPU names, ASUS fan curve
 - **kde**: kitty as the terminal, removes the PIM suite and other unwanted apps
 - **ollama**: optional, see below

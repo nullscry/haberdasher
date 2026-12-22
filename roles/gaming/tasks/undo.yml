@@ -1,0 +1,44 @@
+# Takes back the tweaks listed in undo_steps (unticked in the app).
+- name: Undo tweaks - system files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop:
+    - { step: split-lock-off, path: /etc/sysctl.d/99-split-lock.conf }
+    - { step: ntsync, path: /etc/modules-load.d/ntsync.conf }
+    - { step: bluetooth-ertm-off, path: /etc/modprobe.d/bluetooth-disable-ertm.conf }
+  loop_control:
+    label: "{{ item.step }}"
+  when: item.step in undo_steps
+  notify: "Undo {{ item.step }} now"
+
+- name: Undo tweaks - Proton environment
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
+  ansible.builtin.file:
+    path: "{{ target_home }}/.config/environment.d/{{ item.file }}"
+    state: absent
+  loop:
+    - { step: ntsync, file: ntsync.conf }
+    - { step: dlss-update, file: dlss.conf }
+  loop_control:
+    label: "{{ item.step }}"
+  when: item.step in undo_steps
+
+# Only the link goes; the Proton versions stay in Heroic's folder.
+- name: Undo tweaks - Steam <-> Heroic Proton folder
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
+  when: "'steam-heroic-proton' in undo_steps"
+  block:
+    - name: Check Steam's Proton folder
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.local/share/Steam/compatibilitytools.d"
+        follow: false
+      register: _compat_undo
+
+    - name: Remove the link
+      ansible.builtin.file:
+        path: "{{ target_home }}/.local/share/Steam/compatibilitytools.d"
+        state: absent
+      when: _compat_undo.stat.islnk | default(false)

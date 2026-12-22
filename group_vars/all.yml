@@ -8,6 +8,11 @@
 # who runs ansible-playbook. bootstrap.sh refuses to run as root.
 target_user: "{{ lookup('ansible.builtin.env', 'SUDO_USER') or lookup('ansible.builtin.env', 'USER') }}"
 
+# The app starts Ansible as root (one password dialog), bootstrap.sh as the user.
+# Per-user tasks set `become: "{{ run_as_root }}"` and `become_user: "{{ target_user }}"`,
+# so they run as the user either way.
+run_as_root: "{{ lookup('ansible.builtin.pipe', 'id -u') == '0' }}"
+
 # laptop | desktop. Empty = read from the firmware's chassis type. Only ASUS
 # tooling depends on it; every other hardware step checks for its own device.
 profile: ""
@@ -19,141 +24,190 @@ set_hostname: true
 # arguments and wait for "yes". -e confirm_drivers=false to skip the prompt.
 confirm_drivers: true
 
-# Opt-in extras (host_vars or -e).
-with_ollama: false
-amd_overdrive: false      # amdgpu.ppfeaturemask: LACT undervolt/overclock; taints the kernel
-enable_sshd: false
+# Set by the app: the folder where it leaves the answers to those questions.
+confirm_dir: ""
+
+# Opt-in extras (host_vars, -e, or the app).
+with_ollama: false        # Ollama, a local LLM server
+amd_overdrive: false      # Radeon undervolt/overclock in LACT (amdgpu.ppfeaturemask; taints the kernel)
+enable_sshd: false        # SSH server
 
 #######################
 # Packages
 #######################
 
+# The app reads these lists, so keep one `  - item  # comment` per line. Its
+# names, groups and descriptions are in app/catalog.toml; `cargo test` there
+# fails when an item is missing from it.
+
+# Parts of the setup that aren't a plain package. Remove one to skip it.
+# Hardware steps only do something when the device is present.
+steps:
+  # Drivers and hardware
+  - nvidia                  # NVIDIA driver (only with an NVIDIA GPU)
+  - lact                    # LACT fan/power control + nvtop (only with a Radeon card)
+  - logiops                 # Logitech MX Vertical button remap (only with a Logitech device)
+  - asusctl                 # ASUS profiles and fan curve (only on ASUS laptops)
+  # System
+  - codecs                  # Full ffmpeg, codecs, hardware video encode
+  - quad9-dns               # Encrypted DNS through Quad9 for the whole system
+  # Gaming
+  - ntsync                  # Faster Windows thread syncing in Proton games
+  - split-lock-off          # No kernel slowdown for games that use split locks
+  - bluetooth-ertm-off      # Fix for PS4-style controllers that drop off Bluetooth
+  - dlss-update             # Newest DLSS version in every game (only with an NVIDIA GPU)
+  - steam-heroic-proton     # Steam and Heroic share one Proton folder
+  - sunshine                # Game streaming server (for Moonlight)
+  # Creative
+  - opentabletdriver        # Drawing tablet driver
+  # Development
+  - zed                     # Zed code editor
+  # Terminal
+  - starship                # Shell prompt
+  - nerd-font               # Font with icons for the terminal
+  # Desktop apps
+  - spicetify               # Spotify themes (needs the Spotify Flatpak)
+
+# Steps to take back: the app fills this in when an applied tweak is unticked.
+# Works for the gaming tweaks and quad9-dns; packages are never removed this way.
+undo_steps: []
+
 gaming_packages:
-  - wine
-  - wine-mono
-  - winetricks
-  - protontricks
-  - mangohud
-  - mangohud.i686           # overlay in 32-bit games
-  - vulkan-tools
-  - steam-devices
-  - gamescope
-  - vkBasalt
-  - steam
+  # Gaming
+  - steam                   # Steam
+  - steam-devices           # Controller udev rules
+  - gamescope               # Valve's game compositor
+  - mangohud                # FPS and hardware overlay
+  - mangohud.i686           # Overlay in 32-bit games
+  - vkBasalt                # Vulkan post-processing (sharpening, ...)
+  - wine                    # Run Windows programs
+  - wine-mono               # .NET for Wine
+  - winetricks              # Wine helper scripts
+  - protontricks            # winetricks for Steam's Proton games
+  - vulkan-tools            # vulkaninfo, vkcube
 
 # Node.js major version. Fedora ships several side by side (nodejs22, nodejs24,
 # ...); the plain `nodejs` package conflicts with an installed versioned one.
 nodejs_major: 22
 
 dnf_packages:
-  # System / CLI
-  - ksshaskpass
-  - evtest
-  - compsize
-  - unrar
-  - mtr
-  - tcpdump
-  - clamav
-  - clamav-freshclam        # freshclam + daily update timer (was clamav-update)
-  - android-tools
-  - vim-enhanced
-  - btop
-  - lsd
-  - ripgrep
-  - tmux
-  - stow
-  - podman
-  - restic
-  # Dev
-  - uv                      # Python packaging; tools below via `uv tool install`
-  - rustup                  # rustup-init; toolchains go to ~/.cargo (user_tools role)
-  - python3-ansible-lint    # lints this repo (ansible-core itself comes from bootstrap.sh)
-  - golang
-  - "nodejs{{ nodejs_major }}-bin"      # `node` (Fedora's versioned Node; see nodejs_major)
-  - "nodejs{{ nodejs_major }}-npm-bin"  # `npm`
-  - mingw32-gcc
-  - mingw64-gcc
+  # Terminal
+  - kitty                   # Terminal emulator (KDE's default when picked)
+  - vim-enhanced            # Text editor
+  - tmux                    # Terminal multiplexer
+  - btop                    # Process and resource monitor
+  - lsd                     # ls with colors and icons
+  - ripgrep                 # Fast text search (rg)
+  - stow                    # Dotfiles symlink manager
+  # System
+  - ksshaskpass             # SSH passphrase prompt that uses KWallet
+  - evtest                  # Show input device events
+  - compsize                # Btrfs compression stats
+  - unrar                   # RAR archives
+  - mtr                     # Network path diagnostics
+  - tcpdump                 # Packet capture
+  - clamav                  # Virus scanner (manual scans)
+  - clamav-freshclam        # Daily virus signature updates (was clamav-update)
+  - restic                  # Backups
+  # Development
+  - uv                      # Python packaging; also installs the Python tools below
+  - rustup                  # Rust toolchain (set up in ~/.cargo)
+  - golang                  # Go
+  - "nodejs{{ nodejs_major }}-bin"      # Node.js (Fedora's versioned one; see nodejs_major)
+  - "nodejs{{ nodejs_major }}-npm-bin"  # npm
+  - mingw32-gcc             # Cross-compile for 32-bit Windows
+  - mingw64-gcc             # Cross-compile for 64-bit Windows
+  - podman                  # Containers
+  - android-tools           # adb and fastboot
+  - python3-ansible-lint    # Lints this repo (ansible-core itself comes from bootstrap.sh)
   # Desktop apps
-  - chromium
-  - thunderbird
-  - kio-gdrive
-  - kitty
-  - qbittorrent
-  - vlc
-  - libreoffice
-  - focuswriter
-  - clementine
-  - torbrowser-launcher
-  - calibre
-  - pdfarranger
-  - keepassxc
-  - syncthing
-  - kate
-  # Audio / music
-  - ardour8
-  - fluidsynth
-  - audacity
-  - lmms
-  - easyeffects
-  - beets
-  - picard
-  - kid3
-  - chromaprint-tools
-  - python3-acoustid
+  - chromium                # Web browser
+  - thunderbird             # Email
+  - torbrowser-launcher     # Tor Browser
+  - kio-gdrive              # Google Drive in Dolphin
+  - qbittorrent             # Torrent client
+  - vlc                     # Media player
+  - libreoffice             # Office suite
+  - focuswriter             # Distraction-free writing
+  - calibre                 # E-book library
+  - pdfarranger             # Merge, split and reorder PDFs
+  - keepassxc               # Password manager (local file)
+  - syncthing               # File sync between devices
+  - kate                    # KDE text editor
+  # Music and audio
+  - clementine              # Music player
+  - easyeffects             # Equalizer and effects for system audio
+  - ardour8                 # Recording studio (DAW)
+  - lmms                    # Beat and music maker
+  - audacity                # Audio editor
+  - fluidsynth              # MIDI synthesizer
+  - beets                   # Music library manager (command line)
+  - picard                  # Music tagger (MusicBrainz)
+  - kid3                    # Tag editor
+  - chromaprint-tools       # Audio fingerprints (fpcalc)
+  - python3-acoustid        # Fingerprint lookup for beets
   # Creative
-  - godot
-  - inkscape
-  - krita
-  # Games / emulation
+  - godot                   # Game engine
+  - inkscape                # Vector graphics
+  - krita                   # Digital painting
+  # Gaming
   - easyrpg-player          # RPG Maker 2000/2003 games
-  - liblcf-tools
-  - antimicrox              # controller-to-keyboard mapping for games without pad support
+  - liblcf-tools            # Convert RPG Maker 2000/2003 data files
+  - antimicrox              # Controller-to-keyboard mapping for games without pad support
   - snes9x-gtk              # SNES emulator (RPM Fusion nonfree)
 
 # Extra RPMs for one machine (host_vars).
 dnf_packages_host: []
 
+# Both together; tasks that depend on an RPM check this.
+dnf_packages_all: "{{ dnf_packages + dnf_packages_host }}"
+
 flatpak_apps:
-  - com.spotify.Client              # only an lpf build as RPM; Spicetify patches this one
-  - com.discordapp.Discord          # RPM Fusion's `discord` lags far behind
-  - org.jellyfin.JellyfinDesktop
-  - com.rafaelmardojai.Blanket
-  - it.mijorus.gearlever            # updates the AppImages in ~/Applications (update-all)
-  - com.bitwarden.desktop
+  # Desktop apps
+  - com.spotify.Client              # Spotify (only an lpf build as RPM; Spicetify patches this one)
+  - com.discordapp.Discord          # Discord (RPM Fusion's `discord` lags far behind)
+  - org.jellyfin.JellyfinDesktop    # Jellyfin media client
+  - com.rafaelmardojai.Blanket      # Ambient sounds
+  - it.mijorus.gearlever            # Gear Lever: updates the AppImages in ~/Applications (update-all)
+  - com.bitwarden.desktop           # Bitwarden password manager
 
-# Flatpaks replaced by RPMs; removed if present (app data in ~/.var/app is kept).
+# Flatpaks replaced by RPMs (Flatpak: RPM). Removed if present, but only when
+# the RPM is in the lists above (app data in ~/.var/app is kept).
 flatpak_absent:
-  - org.easyrpg.player              # -> easyrpg-player
-  - io.github.antimicrox.antimicrox # -> antimicrox
-  - com.snes9x.Snes9x               # -> snes9x-gtk
+  org.easyrpg.player: easyrpg-player
+  io.github.antimicrox.antimicrox: antimicrox
+  com.snes9x.Snes9x: snes9x-gtk
 
-# Python CLIs installed with `uv tool install` (no RPM).
+# Python CLIs installed with `uv tool install` (no RPM). Need `uv` above.
 uv_tools:
-  - ruff
-  - pre-commit
-  - basedpyright
+  # Development
+  - ruff                    # Python linter and formatter
+  - pre-commit              # Git hook manager
+  - basedpyright            # Python type checker
 
 # Extra uv tools for one machine (host_vars).
 uv_tools_host: []
 
 rust_components: [rustfmt, clippy, rust-analyzer, rust-src, rust-docs]
 
-# KDE spin apps to remove (only the ones installed are touched), plus akonadi*.
+# KDE spin apps to remove (only the ones installed are touched). akonadi* goes
+# too when all the PIM apps that need it are listed.
 kde_unwanted:
-  - kmail
-  - kontact
-  - korganizer
-  - kaddressbook
-  - kalendarac
-  - kdepim-addons
-  - plasma-discover
-  - plasma-discover-notifier
-  - kwrite
-  - elisa-player
-  - dragon
-  - kmahjongg
-  - kmines
-  - kpat
+  # KDE apps to REMOVE
+  - kmail                   # Email
+  - kontact                 # PIM suite
+  - korganizer              # Calendar
+  - kaddressbook            # Contacts
+  - kalendarac              # Calendar reminders
+  - kdepim-addons           # PIM plugins
+  - plasma-discover         # Software center
+  - plasma-discover-notifier # Update notifications
+  - kwrite                  # Simple text editor
+  - elisa-player            # Music player
+  - dragon                  # Video player
+  - kmahjongg               # Game
+  - kmines                  # Game
+  - kpat                    # Card games
 
 nerd_font_version: v3.4.0
 nerd_font: Cousine
@@ -165,10 +219,6 @@ nerd_font: Cousine
 # Extra Proton/DXVK env for this machine, written to
 # ~/.config/environment.d/proton-host.conf (host_vars; empty = no file).
 proton_host_env: ""
-
-# Steam's compatibilitytools.d becomes a link to Heroic's Proton folder, so
-# every GE-Proton Heroic downloads shows up in Steam.
-steam_heroic_proton_link: true
 
 # ASUS Performance-profile fan curve (0-255 PWM), CPU and GPU fans.
 asus_fan_curve: "30c:64,50c:115,60c:153,70c:191,75c:230,80c:255,85c:255,99c:255"

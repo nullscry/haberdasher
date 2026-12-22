@@ -5,12 +5,12 @@
   roles:
     - { role: facts, tags: always }
     - { role: repos, tags: repos }
-    - { role: codecs, tags: codecs }
+    - { role: codecs, tags: codecs, when: "'codecs' in steps" }
     - { role: network, tags: network }
-    - { role: gpu_nvidia, tags: [gpu, drivers], when: has_nvidia }
-    - { role: gpu_amd, tags: [gpu, drivers], when: has_amd_dgpu }
+    - { role: gpu_nvidia, tags: [gpu, drivers], when: "has_nvidia and 'nvidia' in steps" }
+    - { role: gpu_amd, tags: [gpu, drivers], when: "has_amd_dgpu and 'lact' in steps" }
     - { role: apps, tags: apps }
-    - { role: user_tools, tags: [dev, user], become: false }
+    - { role: user_tools, tags: [dev, user], become: "{{ run_as_root }}", become_user: "{{ target_user }}" }
     - { role: gaming, tags: gaming }
     - { role: hardware, tags: hardware }
     - { role: kde, tags: kde, when: is_kde }

@@ -1,7 +1,8 @@
 # KDE Plasma only (skipped on GNOME and other spins).
 
 - name: kitty as the default terminal
-  become: false
+  become: "{{ run_as_root }}"
+  become_user: "{{ target_user }}"
   community.general.ini_file:
     path: "{{ target_home }}/.config/kdeglobals"
     section: General
@@ -12,14 +13,17 @@
   loop:
     - { key: TerminalApplication, value: kitty }
     - { key: TerminalService, value: kitty.desktop }
+  when: "'kitty' in dnf_packages_all"
 
 # Only installed names: dnf fails a removal on unknown names, and the KDE spin's
 # package set shifts between releases.
 - name: Remove unwanted KDE apps (PIM suite, Discover, games, ...)
   vars:
     _installed: "{{ ansible_facts.packages.keys() | list }}"
+    # Removing akonadi would take any of these along, so only when none is kept.
+    _pim: [kmail, kontact, korganizer, kaddressbook]
     _remove: >-
-      {{ (_installed | select('match', '^akonadi') | list)
+      {{ (_installed | select('match', '^akonadi') | list if _pim is subset(kde_unwanted) else [])
          + (kde_unwanted | select('in', _installed) | list) }}
   ansible.builtin.dnf:
     name: "{{ _remove }}"

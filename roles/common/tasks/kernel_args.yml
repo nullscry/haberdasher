@@ -14,17 +14,15 @@
 - name: Kernel cmdline - confirm and add
   when: _kargs_missing | length > 0
   block:
-    - name: Kernel cmdline - ask
-      ansible.builtin.pause:
-        prompt: "Add to the kernel cmdline of every boot entry: {{ _kargs_missing | join(' ') }}  (type yes)"
-      register: _kargs_answer
-      when: confirm_drivers | bool and not ansible_check_mode
+    - name: "Kernel cmdline: transaction"
+      ansible.builtin.debug:
+        msg: "Added to every boot entry: {{ _kargs_missing | join(' ') }}"
 
-    - name: Kernel cmdline - stop unless confirmed
-      ansible.builtin.assert:
-        that: _kargs_answer.user_input | default('') | trim == 'yes'
-        fail_msg: Not confirmed, stopping.
-      when: confirm_drivers | bool and not ansible_check_mode
+    - name: Kernel cmdline - confirm
+      ansible.builtin.import_tasks: ask.yml
+      vars:
+        confirm_title: Kernel cmdline
+        confirm_question: "Add to the kernel cmdline of every boot entry: {{ _kargs_missing | join(' ') }}  (type yes)"
 
     - name: Kernel cmdline - add (reboot to apply)
       ansible.builtin.command:

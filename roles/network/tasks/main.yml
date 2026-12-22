@@ -13,6 +13,14 @@
     dest: /etc/systemd/resolved.conf.d/10-dns-over-tls.conf
     mode: "0644"
   notify: Restart systemd-resolved
+  when: "'quad9-dns' in steps"
+
+- name: Undo Quad9 DNS-over-TLS
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d/10-dns-over-tls.conf
+    state: absent
+  notify: Restart systemd-resolved
+  when: "'quad9-dns' in undo_steps"
 
 - name: SSH server
   ansible.builtin.systemd_service:

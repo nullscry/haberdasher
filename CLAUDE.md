@@ -22,6 +22,10 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   `generic` host. Extra args go to `ansible-playbook`: `--check --diff` is the
   drift check, `--tags <role>` runs one part, `--tags all,upgrade` adds the
   full upgrade (fresh installs).
+- The app (`app/`) starts `app/run-as-root.sh` through pkexec, always for
+  `generic`: one password dialog, output in `/var/log/haberdasher.log`. Its
+  choices are in `picks.json` in the private folder; `bootstrap.sh` passes them
+  too for `generic`. Hosts in the private inventory use host_vars instead.
 - Without sudo, `ansible-playbook site.yml --limit generic --check --diff -e ansible_become=false --tags user,kde`
   covers the user-level roles only.
 - Ansible, the collection and ansible-lint are Fedora RPMs (`ansible-core`,
@@ -38,7 +42,8 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
 - `group_vars/all.yml`: settings, opt-ins (`with_ollama`, `amd_overdrive`,
   `enable_sshd`, `confirm_drivers`) and every package list (`dnf_packages`,
   `flatpak_apps`, `flatpak_absent`, `gaming_packages`, `uv_tools`,
-  `kde_unwanted`...). Per-machine overrides go in the private host_vars
+  `kde_unwanted`...), plus `steps`: the parts that aren't a plain package.
+  The app reads these lists (keep `  - item  # comment`). Per-machine overrides go in the private host_vars
   (e.g. `proton_host_env`, `dnf_packages_host`).
 - `roles/facts`: runs first; detects hardware from `lspci -k`, `lsusb`,
   chassis type and DMI vendor, and sets `has_nvidia`, `has_amd_dgpu`,
@@ -64,6 +69,12 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   `kernel_args`, never a bare `dnf` task.
 - RPM first; Flatpak/AppImage only when there's no RPM. Swapping one for the
   other goes in `flatpak_absent`.
+- Everything in the lists can be deselected: a task that needs a package checks
+  for it (`'uv' in dnf_packages_all`), and a new non-package part gets an entry
+  in `steps` and a `when: "'name' in steps"`. Add either to `app/catalog.toml`.
+- Ansible runs as root from the app and as the user from bootstrap.sh, so a
+  per-user task needs `become: "{{ run_as_root }}"` and
+  `become_user: "{{ target_user }}"`, not `become: false`.
 - Tasks must be idempotent: a second run, and `--check`, should show no
   changes. `curl | sh` installers need `creates:` and `set -o pipefail` with
   bash. `get_url` without a checksum needs a `stat` gate to stay quiet in

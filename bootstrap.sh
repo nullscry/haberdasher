@@ -48,17 +48,19 @@ else
 fi
 
 # Ansible itself comes from Fedora's repos.
-need=()
-command -v ansible-playbook >/dev/null 2>&1 || need+=(ansible-core)
-# Ask Ansible itself, so a pip/uv-installed Ansible with its own collections counts too.
-if ! command -v ansible-galaxy >/dev/null 2>&1 \
-    || ! ansible-galaxy collection list community.general 2>/dev/null | grep -q '^community\.general '; then
-    need+=(ansible-collection-community-general)
-fi
-rpm -q python3-libdnf5 >/dev/null 2>&1 || need+=(python3-libdnf5)
+# shellcheck source=lib/deps.sh
+. lib/deps.sh
+find_missing_deps
 if [ "${#need[@]}" -gt 0 ]; then
     echo "Installing ${need[*]}..."
     sudo dnf install -y "${need[@]}"
 fi
 
-exec ansible-playbook -i "$inventory" "${playbooks[@]}" --limit "$host" --ask-become-pass "$@"
+# What was picked in the app. Machines with host_vars set the same lists there.
+picks_args=()
+if [ "$host" = generic ] && [ -f "$private/picks.json" ]; then
+    echo "Using your choices from the app ($private/picks.json)."
+    picks_args=(-e "@$private/picks.json")
+fi
+
+exec ansible-playbook -i "$inventory" "${playbooks[@]}" --limit "$host" --ask-become-pass "${picks_args[@]}" "$@"
