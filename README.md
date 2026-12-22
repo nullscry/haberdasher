@@ -1,3 +1,5 @@
+<img src="app/art/logo.svg" alt="haberdasher logo: a hammer striking a glowing hat on an anvil, with sparks flying" width="220">
+
 # haberdasher
 
 *A haberdasher makes and fits hats. This one fits a Fedora.*
@@ -5,6 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Fedora Version](https://img.shields.io/badge/Fedora-42+-blue.svg)](https://getfedora.org/)
 [![Ansible](https://img.shields.io/badge/Ansible-core-red.svg)](https://docs.ansible.com/)
+[![COPR build](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/)
 
 I have been trying different linux distros in the past years and found myself coming back to Fedora a few times until I finally settled with it for my daily driver. I wanted to automate things I did after the initial installation, so here it is:
 
