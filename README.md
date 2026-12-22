@@ -1,13 +1,68 @@
-<img src="app/art/logo.svg" alt="haberdasher logo: a hammer striking a glowing hat on an anvil, with sparks flying" width="220">
+<p align="center">
+  <img src="app/art/logo.svg" alt="haberdasher logo: a hammer striking a glowing hat on an anvil, with sparks flying" width="300">
+</p>
 
-# haberdasher
+<h1 align="center"><img src="app/art/name.svg" alt="haberdasher" width="600"></h1>
 
-*A haberdasher makes and fits hats. This one fits a Fedora.*
+<p align="center">
+  <b>Turns a fresh Fedora into a gaming, development and multimedia PC.</b><br>
+  <i>A haberdasher makes and fits hats. This one fits a Fedora.</i>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Fedora Version](https://img.shields.io/badge/Fedora-44+-blue.svg)](https://getfedora.org/)
-[![Ansible](https://img.shields.io/badge/Ansible-core-red.svg)](https://docs.ansible.com/)
-[![COPR build](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/)
+<p align="center">
+  <a href="https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcopr.fedorainfracloud.org%2Fapi_3%2Fpackage%3Fownername%3Dnullscry%26projectname%3Dhaberdasher%26packagename%3Dhaberdasher%26with_latest_succeeded_build%3Dtrue&amp;query=%24.builds.latest_succeeded.source_package.version&amp;label=COPR&amp;logo=fedora&amp;logoColor=white&amp;color=51A2DA&amp;style=for-the-badge" alt="Version in COPR"></a>
+  <a href="https://fedoraproject.org/"><img src="https://img.shields.io/badge/Fedora-44+-3C6EB4?style=for-the-badge&amp;logo=fedora&amp;logoColor=white" alt="Fedora 44 or newer"></a>
+  <a href="https://docs.ansible.com/"><img src="https://img.shields.io/badge/Ansible-core-EE0000?style=for-the-badge&amp;logo=ansible&amp;logoColor=white" alt="Ansible core"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FF9A2E?style=for-the-badge" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-you-can-pick">What you can pick</a> ·
+  <a href="#the-terminal">Terminal</a> ·
+  <a href="#hardware-detection">Hardware detection</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/choose.png" alt="Choosing what to install, with the Gaming preset" width="900">
+</p>
+
+## Install
+
+On Fedora 44 or 45 (x86_64):
+
+```bash
+sudo dnf copr enable nullscry/haberdasher
+sudo dnf install haberdasher
+```
+
+Then open **haberdasher** from the application menu. Pick what you want, see what will change, and watch it happen. A dry run shows the changes without installing anything.
+
+| | |
+| --- | --- |
+| ![Welcome page with the presets](docs/screenshots/welcome.png) | ![Review page](docs/screenshots/review.png) |
+| ![Installing, with a question about the NVIDIA driver](docs/screenshots/question.png) | ![List of what changed](docs/screenshots/finish.png) |
+
+It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick on the Review page.
+
+## What you can pick
+
+Everything can be ticked or unticked by itself. Some of what is in there:
+
+| | |
+| --- | --- |
+| 🔧 **Drivers and codecs** | NVIDIA driver, multimedia codecs, LACT for Radeon, asusctl, logiops |
+| 🎮 **Gaming** | Steam, Wine, Protontricks, MangoHud, Gamescope, Sunshine, ntsync |
+| 💻 **Development** | Zed, Godot, uv, Rust, Node.js, Go, Podman, Ollama |
+| ⌨️ **Terminal** | Kitty, Starship, tmux, Vim, ripgrep, btop |
+| 🎵 **Music and video** | Spotify, Clementine, Easy Effects, VLC, Jellyfin |
+| 🎨 **Graphics and audio production** | Krita, Inkscape, Audacity, Ardour, LMMS |
+| 📄 **Office and files** | LibreOffice, Calibre, Syncthing, qBittorrent, restic |
+| 🔒 **Security** | KeePassXC, Bitwarden, Quad9 DNS, ClamAV |
+| 🖥️ **[Control Room](https://github.com/nullscry/control-room)** | A control panel for your own Linux machines |
+
+## About
 
 I have been trying different linux distros in the past years and found myself coming back to Fedora a few times until I finally settled with it for my daily driver. I wanted to automate things I did after the initial installation, so here it is:
 
@@ -15,33 +70,17 @@ haberdasher tailors a fresh Fedora install (Workstation, KDE or another spin) in
 
 This repo only handles the **system-level** setup. Personal dotfiles (shell, terminal, KDE config, etc.) live in a separate repo and are managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
-## Usage
+## Other ways to run it
 
-### The app
+### The app from source
 
-A window where you pick what you want, see what will change, and watch it happen.
-
-![Choosing what to install, with the Gaming preset](docs/screenshots/choose.png)
-
-| | |
-| --- | --- |
-| ![Welcome page with the presets](docs/screenshots/welcome.png) | ![Review page](docs/screenshots/review.png) |
-| ![Installing, with a question about the NVIDIA driver](docs/screenshots/question.png) | ![List of what changed](docs/screenshots/finish.png) |
-
-```bash
-sudo dnf copr enable nullscry/haberdasher
-sudo dnf install haberdasher
-```
-
-Or run it from the source, with Rust installed (`sudo dnf install cargo`):
+With Rust installed (`sudo dnf install cargo`):
 
 ```bash
 git clone https://github.com/nullscry/haberdasher.git
 cd haberdasher/app
 cargo run --release
 ```
-
-It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick on the Review page.
 
 ### The terminal
 
