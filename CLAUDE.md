@@ -40,7 +40,7 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
 - `site.yml`: the role list, tags and `when:` gates.
 - `inventory.yml`: just `generic` (doesn't set the hostname).
 - `group_vars/all.yml`: settings, opt-ins (`with_ollama`, `amd_overdrive`,
-  `enable_sshd`, `confirm_drivers`) and every package list (`dnf_packages`,
+  `enable_sshd`, `with_control_room`, `confirm_drivers`) and every package list (`dnf_packages`,
   `flatpak_apps`, `flatpak_absent`, `gaming_packages`, `uv_tools`,
   `kde_unwanted`...), plus `steps`: the parts that aren't a plain package.
   The app reads these lists (keep `  - item  # comment`). Per-machine overrides go in the private host_vars

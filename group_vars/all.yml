@@ -31,6 +31,7 @@ confirm_dir: ""
 with_ollama: false        # Ollama, a local LLM server
 amd_overdrive: false      # Radeon undervolt/overclock in LACT (amdgpu.ppfeaturemask; taints the kernel)
 enable_sshd: false        # SSH server
+with_control_room: false  # Control Room, a control panel for your own Linux machines
 
 #######################
 # Packages

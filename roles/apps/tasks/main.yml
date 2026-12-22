@@ -101,3 +101,18 @@
         state: present
       loop: [cap_sys_admin+p, cap_sys_nice+p]
       when: not ansible_check_mode or 'Sunshine' in ansible_facts.packages
+
+- name: Control Room
+  when: with_control_room | bool
+  block:
+    - name: Control Room - repository
+      ansible.builtin.import_role:
+        name: common
+        tasks_from: copr
+      vars:
+        copr: nullscry/haberdasher
+
+    - name: Control Room - install
+      ansible.builtin.dnf:
+        name: control-room
+        state: present

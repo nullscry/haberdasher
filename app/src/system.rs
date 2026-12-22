@@ -122,6 +122,10 @@ impl System {
         if home.join(".local/share/Steam/compatibilitytools.d").is_symlink() {
             found.push("steam-heroic-proton");
         }
+        // The package, or a copy built by hand.
+        if self.installed.contains("control-room") || home.join(".local/bin/control-room").exists() {
+            found.push("with_control_room");
+        }
         found.extend(["ruff", "pre-commit", "basedpyright"].iter().filter(|t| home.join(".local/bin").join(t).exists()));
         for (step, package) in [("nvidia", "akmod-nvidia"), ("codecs", "ffmpeg"), ("sunshine", "Sunshine")] {
             if self.installed.contains(package) {

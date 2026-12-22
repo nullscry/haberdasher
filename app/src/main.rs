@@ -50,6 +50,7 @@ struct App {
     dialog: Option<Dialog>,
     error: Option<String>,
     logo: Option<egui::TextureHandle>,
+    control_room: Option<egui::TextureHandle>,
 }
 
 fn config_file() -> PathBuf {
@@ -97,6 +98,7 @@ impl App {
             dialog: None,
             error: None,
             logo: None,
+            control_room: None,
         }
     }
 
@@ -221,17 +223,7 @@ impl App {
     }
 
     fn logo(&mut self, ui: &mut egui::Ui, width: f32) {
-        let texture = self.logo.get_or_insert_with(|| {
-            let logo = look::logo();
-            let image = egui::ColorImage::from_rgba_unmultiplied([logo.width as usize, logo.height as usize], &logo.rgba);
-            ui.ctx().load_texture(
-                "logo",
-                image,
-                egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR },
-            )
-        });
-        let size = texture.size_vec2();
-        ui.add(egui::Image::new(&*texture).fit_to_exact_size(egui::vec2(width, width * size.y / size.x)).alt_text("haberdasher logo"));
+        look::picture(ui, &mut self.logo, look::logo, width, "haberdasher logo");
     }
 
     fn sidebar(&mut self, ui: &mut egui::Ui) {

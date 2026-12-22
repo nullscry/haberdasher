@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 /// The playbook's defaults: which list each item belongs to.
 const DEFAULTS: &str = include_str!("../../group_vars/all.yml");
 const LISTS: [&str; 6] = ["steps", "gaming_packages", "dnf_packages", "flatpak_apps", "uv_tools", "kde_unwanted"];
-const SETTINGS: [&str; 3] = ["with_ollama", "amd_overdrive", "enable_sshd"];
+const SETTINGS: [&str; 4] = ["with_ollama", "amd_overdrive", "enable_sshd", "with_control_room"];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +31,12 @@ pub struct Group {
     pub cleanup: bool,
     /// Heading for the entries that can be undone; it ticks them all.
     pub tweaks: Option<String>,
+    /// Text for a group that presents one app, shown with its picture.
+    pub page: Option<String>,
+    pub link: Option<String>,
+    /// Name and description.
+    #[serde(default)]
+    pub features: Vec<(String, String)>,
     #[serde(rename = "entry")]
     pub entries: Vec<Entry>,
 }

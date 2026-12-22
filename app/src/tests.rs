@@ -121,6 +121,21 @@ fn unsupported_systems_cannot_continue() {
     assert_eq!(harness.state().step, HARDWARE);
 }
 
+#[test]
+fn control_room_page() {
+    let mut app = app(sample());
+    app.presets.insert("everything");
+    app.update_wanted();
+    assert!(!wants(&app, "Control Room"));
+    app.group = id(&app, "Control Room").0;
+    app.step = CHOOSE;
+    let mut harness = harness(app, 900.0);
+    harness.run_steps(6);
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/screens");
+    std::fs::create_dir_all(&folder).unwrap();
+    harness.render().unwrap().save(folder.join("control-room.png")).unwrap();
+}
+
 /// Pictures of every step in target/screens/, to look at.
 #[test]
 fn screenshots() {

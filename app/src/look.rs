@@ -22,6 +22,7 @@ pub fn group_color(name: &str) -> Color32 {
         "Development" | "Terminal" | "System tools" => CYAN,
         "Video" | "Music and audio" | "Graphics" | "Audio production" => VIOLET,
         "Security" => PERIWINKLE,
+        "Control Room" => EMBER,
         _ => SKY,
     }
 }
@@ -61,6 +62,22 @@ pub fn big_button(text: &str, fill: Color32) -> egui::Button<'static> {
 
 pub fn logo() -> egui::IconData {
     eframe::icon_data::from_png_bytes(include_bytes!("../art/logo.png")).expect("logo.png is part of the build")
+}
+
+pub fn control_room() -> egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../art/control-room.png")).expect("control-room.png is part of the build")
+}
+
+/// Shows a picture at this width, loading it the first time.
+pub fn picture(ui: &mut egui::Ui, slot: &mut Option<egui::TextureHandle>, load: fn() -> egui::IconData, width: f32, alt: &str) {
+    let texture = slot.get_or_insert_with(|| {
+        let data = load();
+        let image = egui::ColorImage::from_rgba_unmultiplied([data.width as usize, data.height as usize], &data.rgba);
+        let options = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
+        ui.ctx().load_texture(alt, image, options)
+    });
+    let size = texture.size_vec2();
+    ui.add(egui::Image::new(&*texture).fit_to_exact_size(egui::vec2(width, width * size.y / size.x)).alt_text(alt));
 }
 
 fn system_font(name: &str) -> Option<Vec<u8>> {

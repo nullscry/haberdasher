@@ -1,4 +1,5 @@
 //! The content of each step.
+use crate::look;
 use crate::look::*;
 use crate::run::{Question, Status};
 use crate::{App, Id};
@@ -165,6 +166,10 @@ impl App {
         });
         egui::Panel::left("groups").exact_size(235.0).resizable(false).show(ui, |ui| {
             for g in self.picking_groups() {
+                if self.catalog.groups[g].page.is_some() {
+                    ui.separator();
+                    ui.add_space(4.0);
+                }
                 let ids = self.visible_in(g);
                 let count = ids.iter().filter(|id| self.is_on(**id)).count();
                 let name = self.catalog.groups[g].name.clone();
@@ -205,6 +210,9 @@ impl App {
                     if !ids.is_empty() {
                         found = true;
                         self.entries(ui, g, &ids);
+                        if search.is_empty() {
+                            self.about_app(ui, g);
+                        }
                     }
                 }
                 if !found {
@@ -228,6 +236,27 @@ impl App {
                     self.tweaks_row(ui, g, heading);
                 }
                 self.entry_row(ui, id, tweak);
+            }
+        });
+    }
+
+    /// More about the app of a group that has its own page.
+    fn about_app(&mut self, ui: &mut egui::Ui, g: usize) {
+        let group = &self.catalog.groups[g];
+        let Some(page) = &group.page else { return };
+        ui.add_space(8.0);
+        ui.add(egui::Label::new(RichText::new(page).size(14.5).color(TEXT)).wrap());
+        if let Some(link) = &group.link {
+            ui.hyperlink_to(link.trim_start_matches("https://"), link);
+        }
+        ui.add_space(8.0);
+        look::picture(ui, &mut self.control_room, look::control_room, ui.available_width().min(760.0), "Control Room window");
+        ui.add_space(8.0);
+        egui::Grid::new(("features", g)).num_columns(2).spacing([18.0, 7.0]).show(ui, |ui| {
+            for (name, about) in &group.features {
+                ui.label(RichText::new(name).color(group_color(&group.name)));
+                ui.add(egui::Label::new(RichText::new(about).color(TEXT)).wrap());
+                ui.end_row();
             }
         });
     }

@@ -93,6 +93,7 @@ Off by default. Turn them on in your machine's host_vars (see below) or with `-e
 - `with_ollama` installs [Ollama](https://ollama.com) (local LLM server).
 - `amd_overdrive` adds `amdgpu.ppfeaturemask=0xffffffff` to the kernel command line so LACT can undervolt or overclock a Radeon. The fan curve and power limit work without it. It taints the kernel.
 - `enable_sshd` enables the SSH server.
+- `with_control_room` installs [Control Room](https://github.com/nullscry/control-room), a control panel for your own Linux machines.
 
 ### Your own machines (private settings)
 

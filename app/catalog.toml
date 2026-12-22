@@ -6,6 +6,7 @@
 # needs: hidden without nvidia, amd, logitech, asus or kde.
 # parent: only available together with that entry of the same group.
 # about: what it does, in one plain line; use the app's real name.
+# page, link, features: a group with its own page about one app.
 # undo: unticking it once applied takes it back (undo_steps).
 
 [[group]]
@@ -546,6 +547,28 @@ undo = true
 name = "ClamAV"
 items = ["clamav", "clamav-freshclam"]
 about = "Virus scanner for manual scans, with daily signature updates"
+
+[[group]]
+name = "Control Room"
+page = """
+A control panel for your own Linux machines: this computer, plus others it reaches over SSH. \
+Nothing has to be installed on the other machines."""
+link = "https://github.com/nullscry/control-room"
+features = [
+    ["Overview", "Uptime, load, memory, temperature, disk space and failed services of every machine"],
+    ["Services", "Start, stop and restart systemd services, read their logs, turn autostart on or off"],
+    ["Checks and actions", "Runs your own Bash checks and shows a button for the fix when one fails"],
+    ["Network", "Tests the connection and lists the devices on your network, marking new ones"],
+    ["Syncthing", "Shows sync status and resolves conflicts: keep either copy or merge them"],
+    ["Maintenance", "Disk health (SMART, Btrfs), plus journal, crash dump and cache cleanup"],
+    ["Hardware", "Lists parts with their drivers and firmware, and available firmware updates"],
+]
+
+[[group.entry]]
+name = "Control Room"
+items = ["with_control_room"]
+about = "Machines, services and checks are set up in a text file"
+presets = ["never"]
 
 [[group]]
 name = "KDE apps"
