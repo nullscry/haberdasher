@@ -31,6 +31,6 @@ body=f'''<path d="{ANVIL}" fill="url(#steel)"/><path d="M168 366 L520 366 L520 3
 <g transform="translate({IX} {IY}) rotate(-13)">
 <path d="M30 -84 L228 -80 Q246 -79 246 -66 Q246 -53 228 -52 L30 -50 Z" fill="#b9783f"/><path d="M30 -84 L228 -80 Q238 -79 242 -74 L30 -75 Z" fill="#dca066"/>
 <path d="M-40 -128 Q-40 -136 -32 -136 L32 -136 Q40 -136 40 -128 L40 -34 L50 -22 L50 -4 Q50 2 44 2 L-44 2 Q-50 2 -50 -4 L-50 -22 L-40 -34 Z" fill="url(#head)"/>
-<path d="M-50 -14 L50 -14 L50 -4 Q50 2 44 2 L-44 2 Q-50 2 -50 -4 Z" fill="#ffc25a"/></g>'''
+<path d="M-50 -22 L50 -22 L50 -4 Q50 2 44 2 L-44 2 Q-50 2 -50 -4 Z" fill="#454e5d"/></g>'''
 open("logo.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><defs>{DEFS}</defs>{body}</svg>')
 subprocess.run(["inkscape","logo.svg","-w",str(W),"-o","logo.png"],check=True,stderr=subprocess.DEVNULL)
