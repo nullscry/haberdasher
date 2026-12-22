@@ -136,6 +136,22 @@ fn control_room_page() {
     harness.render().unwrap().save(folder.join("control-room.png")).unwrap();
 }
 
+#[test]
+fn installed_tick_explains_itself() {
+    let mut app = app(System { installed: ["control-room", "with_control_room"].map(String::from).into(), ..sample() });
+    let entry = id(&app, "Control Room");
+    app.choose([entry], false);
+    assert!(app.locked(entry) && app.is_on(entry) && !app.wanted.contains(&entry));
+    app.group = entry.0;
+    app.step = CHOOSE;
+    let mut harness = harness(app, 900.0);
+    harness.run_steps(6);
+    assert!(harness.query_by_label(pages::LOCKED).is_none());
+    harness.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Control Room").hover();
+    harness.run_steps(10);
+    harness.get_by_label(pages::LOCKED);
+}
+
 /// Pictures of every step in target/screens/, to look at.
 #[test]
 fn screenshots() {

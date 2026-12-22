@@ -12,6 +12,9 @@ const PRESETS: [(&str, &str, &str, Color32); 4] = [
     ("everything", "Everything", "All apps and tweaks, except servers and overclocking", AMBER),
 ];
 
+/// Why the tick of something already there can't be removed.
+pub const LOCKED: &str = "Already installed. Haberdasher doesn't uninstall apps.";
+
 /// The playbook's roles as shown on the Install page.
 const PARTS: [(&str, &str); 12] = [
     ("facts", "Hardware detection"),
@@ -284,7 +287,9 @@ impl App {
                 if tweak || entry.parent.is_some() {
                     ui.add_space(22.0);
                 }
-                ui.add_enabled(usable && !locked, egui::Checkbox::new(&mut on, label)).changed()
+                let tick = ui.add_enabled(usable && !locked, egui::Checkbox::new(&mut on, label));
+                let tick = if locked { tick.on_disabled_hover_text(LOCKED) } else { tick };
+                tick.changed()
             })
             .inner;
         ui.vertical(|ui| {
