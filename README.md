@@ -5,7 +5,7 @@
 *A haberdasher makes and fits hats. This one fits a Fedora.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Fedora Version](https://img.shields.io/badge/Fedora-42+-blue.svg)](https://getfedora.org/)
+[![Fedora Version](https://img.shields.io/badge/Fedora-44+-blue.svg)](https://getfedora.org/)
 [![Ansible](https://img.shields.io/badge/Ansible-core-red.svg)](https://docs.ansible.com/)
 [![COPR build](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/nullscry/haberdasher/package/haberdasher/)
 
