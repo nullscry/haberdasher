@@ -16,7 +16,14 @@ This repo only handles the **system-level** setup. Personal dotfiles (shell, ter
 
 ### The app
 
-A window where you pick what you want, see what will change, and watch it happen. It needs Rust to build for now (`sudo dnf install cargo`); a ready-made package is planned.
+A window where you pick what you want, see what will change, and watch it happen.
+
+```bash
+sudo dnf copr enable nullscry/haberdasher
+sudo dnf install haberdasher
+```
+
+Or run it from the source, with Rust installed (`sudo dnf install cargo`):
 
 ```bash
 git clone https://github.com/nullscry/haberdasher.git
@@ -24,7 +31,7 @@ cd haberdasher/app
 cargo run --release
 ```
 
-It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick under "Clean up".
+It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick on the Review page.
 
 ### The terminal
 

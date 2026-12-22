@@ -51,6 +51,11 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   questions), `pages.rs` (each step). `cargo test` also draws every page into
   `app/target/screens/`. The parser relies on Ansible's task headers and on the
   task names in `roles/common/tasks/ask.yml`.
+- `packaging/`: the RPM spec, menu entry and polkit policy (the password dialog's
+  text; its path must stay `/usr/share/haberdasher/app/run-as-root.sh`).
+  `.packit.yaml` builds it in COPR (`nullscry/haberdasher`) when a GitHub release
+  (`vX.Y.Z`) is published; set the same version in `app/Cargo.toml` and the spec.
+  A new file the playbook needs at the top level goes in the spec's `%install`.
 - `roles/facts`: runs first; detects hardware from `lspci -k`, `lsusb`,
   chassis type and DMI vendor, and sets `has_nvidia`, `has_amd_dgpu`,
   `has_mt7922`, `has_logitech`, `is_asus_laptop`, `is_kde`,

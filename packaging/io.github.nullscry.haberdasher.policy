@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!-- Only the text of the password dialog: without it, pkexec shows the raw
+     command. It always asks, as pkexec does by default. -->
+<policyconfig>
+  <vendor>Haberdasher</vendor>
+  <vendor_url>https://github.com/nullscry/haberdasher</vendor_url>
+  <action id="io.github.nullscry.haberdasher.run">
+    <description>Set up this computer with Haberdasher</description>
+    <message>Haberdasher needs your password to install and change system software</message>
+    <icon_name>haberdasher</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/haberdasher/app/run-as-root.sh</annotate>
+  </action>
+</policyconfig>
