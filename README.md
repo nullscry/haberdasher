@@ -185,7 +185,7 @@ Contributions are welcome! Fork the repo, make a branch and open a Pull Request.
 
 ## Security
 
-This playbook changes system settings and installs packages, some from third-party installers (`curl | sh`). Review it before running it on your system. Use at your own risk.
+This playbook changes system settings and installs packages, some from third-party installers (`curl | sh`). Spicetify's installer also adds a PATH line to your shell's startup file (such as `~/.bashrc` and `~/.bash_profile`), even if that is a symlink into your dotfiles. Review it before running it on your system. Use at your own risk.
 
 ## License
 

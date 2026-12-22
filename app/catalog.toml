@@ -209,7 +209,7 @@ about = "Music streaming"
 [[group.entry]]
 name = "Spicetify"
 items = ["spicetify"]
-about = "Themes and extensions for Spotify"
+about = "Themes and extensions for Spotify. Its installer adds a PATH line to your shell's startup file, such as ~/.bashrc"
 parent = "Spotify"
 
 [[group.entry]]

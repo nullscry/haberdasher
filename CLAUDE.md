@@ -96,8 +96,10 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   changes. `curl | sh` installers need `creates:` and `set -o pipefail` with
   bash. `get_url` without a checksum needs a `stat` gate to stay quiet in
   check mode.
-- Installers must not append to `~/.bashrc` (it may be a dotfiles symlink):
-  `UV_NO_MODIFY_PATH=1`, rustup `--no-modify-path`.
+- Installers shouldn't append to `~/.bashrc` (it may be a dotfiles symlink) when
+  they have a way to turn it off (rustup `--no-modify-path`). If they don't
+  (Spicetify), say so in the entry's `about` in `app/catalog.toml` and in the
+  README's Security section.
 - Package updates drop file capabilities; the setcap tasks (gamescope,
   sunshine) restore them on the next run.
 - Comment the *why*.

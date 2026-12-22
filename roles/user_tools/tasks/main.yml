@@ -82,6 +82,8 @@
 # Spotify update. The CLI's installer ends with a question that fails without a
 # terminal, so what counts is whether the program is there. It also writes a log
 # to the current folder, which the user can't do in /usr/share/haberdasher.
+# It adds a PATH line to the shell's startup file and has no option not to; the
+# app and the README say so.
 - name: Spicetify CLI
   ansible.builtin.shell: |
     set -o pipefail
