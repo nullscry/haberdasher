@@ -1,4 +1,5 @@
 //! Runs the playbook through pkexec and follows its output.
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -24,6 +25,15 @@ pub enum Status {
     Failed,
 }
 
+/// A task that changed something.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Change {
+    pub role: String,
+    pub task: String,
+    /// "Installed", "Updated", "Removed", "File" or "Item", with the names.
+    pub details: BTreeMap<String, Vec<String>>,
+}
+
 pub struct Progress {
     pub lines: Vec<String>,
     pub status: Status,
@@ -32,6 +42,7 @@ pub struct Progress {
     pub roles: Vec<String>,
     pub task: String,
     pub changed: usize,
+    pub changes: Vec<Change>,
     pub error: Option<String>,
     steps: usize,
     seen: usize,
@@ -48,6 +59,7 @@ impl Default for Progress {
             roles: Vec::new(),
             task: String::new(),
             changed: 0,
+            changes: Vec::new(),
             error: None,
             steps: 0,
             seen: 0,
@@ -67,6 +79,11 @@ impl Progress {
 
     pub fn push(&mut self, line: &str) {
         let line = strip_ansi(line);
+        // Written by callback/changes.py for the last page, not for reading.
+        if let Some(change) = line.strip_prefix("Changed: ").and_then(|l| serde_json::from_str(l).ok()) {
+            self.add_change(&change);
+            return;
+        }
         if let Some(task) = line.strip_prefix("TASK [").and_then(|l| l.rsplit_once(']')).map(|(t, _)| t) {
             self.start_task(task);
         } else if let Some(count) = line.strip_prefix("Steps: ") {
@@ -86,6 +103,24 @@ impl Progress {
             self.lines.drain(..MAX_LINES / 10);
         }
         self.lines.push(line);
+    }
+
+    fn add_change(&mut self, change: &serde_json::Value) {
+        let text = |key: &str| change[key].as_str().unwrap_or_default().to_string();
+        let (mut role, task) = (text("role"), text("task"));
+        // Shared steps belong to the role that called them.
+        if role == "common" {
+            role = self.roles.last().cloned().unwrap_or_default();
+        }
+        // The items of a loop come one by one.
+        if self.changes.last().is_none_or(|last| last.role != role || last.task != task) {
+            self.changes.push(Change { role, task, ..Change::default() });
+        }
+        let (Some(last), Some(details)) = (self.changes.last_mut(), change["details"].as_object()) else { return };
+        for (kind, names) in details {
+            let names = names.as_array().into_iter().flatten().filter_map(|n| n.as_str().map(str::to_string));
+            last.details.entry(kind.clone()).or_default().extend(names);
+        }
     }
 
     fn start_task(&mut self, header: &str) {
@@ -229,6 +264,9 @@ pub fn sample(status: Status, asking: bool) -> Run {
         tests::OUTPUT.replace("ask in the app", "install") + "\n[ERROR]: Task failed: Could not reach download1.rpmfusion.org"
     };
     output.lines().for_each(|l| progress.push(l));
+    if status == Status::Done {
+        tests::CHANGES.lines().for_each(|l| progress.push(l));
+    }
     progress.status = status;
     Run { progress: Arc::new(Mutex::new(progress)), answers: PathBuf::new() }
 }
@@ -254,6 +292,17 @@ TASK [common : NVIDIA driver: ask] ****
 skipping: [generic]
 
 TASK [common : NVIDIA driver: ask in the app] ****";
+
+    pub const CHANGES: &str = r#"TASK [apps : Applications and tools (RPM)] ****
+changed: [generic]
+Changed: {"role": "apps", "task": "Applications and tools (RPM)", "details": {"Installed": ["krita", "krita-libs", "vlc"]}}
+TASK [gpu_nvidia : Something] ****
+TASK [common : NVIDIA driver: install] ****
+Changed: {"role": "common", "task": "NVIDIA driver: install", "details": {"Installed": ["akmod-nvidia"]}}
+Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/50-a.rules"]}}
+Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/61-b.rules"]}}
+Changed: {"role": "system_update", "task": "Upgrade all RPMs", "details": {"Installed": ["kernel"], "Updated": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]}}
+generic : ok=9 changed=4 unreachable=0 failed=0"#;
 
     fn read(text: &str) -> Progress {
         let mut progress = Progress::default();
@@ -285,6 +334,23 @@ TASK [common : NVIDIA driver: ask in the app] ****";
     fn result_is_read_from_the_recap() {
         let progress = read("[ERROR]: Task failed: no network\ngeneric    : ok=16   changed=3    unreachable=0    failed=1    skipped=16");
         assert_eq!((progress.changed, progress.error.as_deref()), (3, Some("Task failed: no network")));
+    }
+
+    #[test]
+    fn changes_are_collected() {
+        let progress = read(CHANGES);
+        let changes: Vec<_> = progress.changes.iter().map(|c| (c.role.as_str(), c.task.as_str())).collect();
+        assert_eq!(
+            changes,
+            [
+                ("apps", "Applications and tools (RPM)"),
+                ("gpu_nvidia", "NVIDIA driver: install"),
+                ("hardware", "udev rules"),
+                ("system_update", "Upgrade all RPMs")
+            ]
+        );
+        assert_eq!(progress.changes[2].details["File"].len(), 2);
+        assert!(progress.lines.iter().all(|l| !l.starts_with("Changed: ")));
     }
 
     #[test]

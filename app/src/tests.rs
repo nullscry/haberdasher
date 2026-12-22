@@ -166,7 +166,7 @@ fn screenshots() {
         app.choose([split_lock], false);
         app.step = [WELCOME, HARDWARE, CHOOSE, REVIEW, INSTALL, INSTALL, FINISH][step];
         if step > 3 {
-            app.run = Some(run::sample(if step == 4 { Status::Running } else { Status::Failed }, step == 4));
+            app.run = Some(run::sample([Status::Running, Status::Failed, Status::Done][step - 4], step == 4));
         }
         let mut harness = harness(app, if step == 2 { 900.0 } else { 700.0 });
         harness.run_steps(6);

@@ -530,20 +530,56 @@ impl App {
     }
 
     pub fn finish_page(&mut self, ui: &mut egui::Ui) {
-        let changed = self.run.as_ref().map_or(0, |r| r.progress().changed);
-        let count = if changed == 1 { "1 change".to_string() } else { format!("{changed} changes") };
         if self.dry_run {
             title(ui, "Dry run finished", "Nothing was installed or changed.");
-            section(ui, "Result", GREEN);
-            note(ui, GREEN, &format!("{count} would be made."));
+        } else {
+            title(ui, "Finished", "Restart to load new drivers and system settings.");
+            if let Some(error) = &self.error {
+                ui.label(RichText::new(error).color(RED));
+            }
+            ui.label(RichText::new("Your choices are saved in ~/.config/haberdasher/picks.json.").color(GREY));
+            ui.add_space(6.0);
+        }
+        let Some(run) = &self.run else { return };
+        let progress = run.progress();
+        section(ui, if self.dry_run { "What a real run would change" } else { "What changed" }, GREEN);
+        if progress.changes.is_empty() {
+            let text = match progress.changed {
+                0 => "Nothing. Everything was already set up.".to_string(),
+                n => format!("{n} steps. The output on the previous page lists them."),
+            };
+            ui.label(RichText::new(text).color(TEXT));
             return;
         }
-        title(ui, "Finished", "Restart to load new drivers and system settings.");
-        if let Some(error) = &self.error {
-            ui.label(RichText::new(error).color(RED));
-        }
-        section(ui, "Result", GREEN);
-        note(ui, GREEN, &format!("{count} made."));
-        note(ui, GREEN, "Your choices are saved in ~/.config/haberdasher/picks.json.");
+        egui::Grid::new("changes").num_columns(2).spacing([18.0, 9.0]).show(ui, |ui| {
+            for (i, change) in progress.changes.iter().enumerate() {
+                let part = match change.role.as_str() {
+                    "system_update" => "Updates",
+                    role => PARTS.iter().find(|(r, _)| *r == role).map_or(role, |(_, name)| name),
+                };
+                ui.label(RichText::new(part).color(GREY));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(RichText::new(&change.task).color(WHITE));
+                    for (kind, names) in &change.details {
+                        change_detail(ui, (i, kind), kind, names);
+                    }
+                });
+                ui.end_row();
+            }
+        });
+    }
+}
+
+/// The packages or files of a change. Long lists start folded.
+fn change_detail(ui: &mut egui::Ui, id: impl egui::AsIdSalt, kind: &str, names: &[String]) {
+    let list = RichText::new(names.join(", ")).size(12.5).color(TEXT);
+    if matches!(kind, "File" | "Item") {
+        ui.add(egui::Label::new(list).wrap());
+    } else if names.len() <= 8 {
+        ui.add(egui::Label::new(RichText::new(format!("{kind}: {}", names.join(", "))).size(12.5).color(TEXT)).wrap());
+    } else {
+        let heading = RichText::new(format!("{kind}: {} packages", names.len())).size(12.5).color(TEXT);
+        egui::CollapsingHeader::new(heading).id_salt(id).show(ui, |ui| ui.add(egui::Label::new(list).wrap()));
     }
 }

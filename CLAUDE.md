@@ -49,7 +49,9 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   (picks -> variables), `system.rs` (detection; keep in step with
   `roles/facts`), `run.rs` (pkexec, output parsing, answers to driver
   questions), `pages.rs` (each step). `cargo test` also draws every page into
-  `app/target/screens/`. The parser relies on Ansible's task headers and on the
+  `app/target/screens/`. `callback/changes.py` (turned on by
+  `run-as-root.sh` only) prints a `Changed: {json}` line per change for the
+  Finish page. The parser relies on Ansible's task headers and on the
   task names in `roles/common/tasks/ask.yml`.
 - `packaging/`: the RPM spec, menu entry and polkit policy (the password dialog's
   text; its path must stay `/usr/share/haberdasher/app/run-as-root.sh`).

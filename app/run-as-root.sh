@@ -29,6 +29,9 @@ run() {
         dnf install -y "${need[@]}"
     fi
     export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+    # Lists the changes for the app's last page. Without the bytecode setting,
+    # root would leave a __pycache__ in the package's folder.
+    export ANSIBLE_CALLBACK_PLUGINS="$PWD/app/callback" ANSIBLE_CALLBACKS_ENABLED=changes PYTHONDONTWRITEBYTECODE=1
     args=(-i inventory.yml site.yml --limit generic -e "@$picks" -e "target_user=$user" -e "confirm_dir=$answers" "$@")
     # For the progress bar.
     echo "Steps: $(ansible-playbook "${args[@]}" --list-tasks 2>/dev/null | grep -c 'TAGS: \[' || true)"

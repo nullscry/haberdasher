@@ -54,6 +54,7 @@ cargo build --release --locked
 install -Dm755 app/target/release/haberdasher -t %{buildroot}%{_bindir}
 data=%{buildroot}%{_datadir}/haberdasher
 install -Dm755 app/run-as-root.sh -t $data/app
+install -Dm644 app/callback/changes.py -t $data/app/callback
 install -Dm755 bootstrap.sh -t $data
 install -Dm644 lib/deps.sh -t $data/lib
 install -pm644 site.yml inventory.yml ansible.cfg $data
