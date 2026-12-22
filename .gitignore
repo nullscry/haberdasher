@@ -30,6 +30,7 @@ ENV/
 # Rust
 target/
 Cargo.lock
+!app/Cargo.lock
 **/*.rs.bk
 
 # Node

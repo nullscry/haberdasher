@@ -45,6 +45,12 @@ playbook with its own `roles/`. `examples/private/` shows the shape.
   `kde_unwanted`...), plus `steps`: the parts that aren't a plain package.
   The app reads these lists (keep `  - item  # comment`). Per-machine overrides go in the private host_vars
   (e.g. `proton_host_env`, `dnf_packages_host`).
+- `app/`: the Rust/egui app. `catalog.toml` (what is shown) + `catalog.rs`
+  (picks -> variables), `system.rs` (detection; keep in step with
+  `roles/facts`), `run.rs` (pkexec, output parsing, answers to driver
+  questions), `pages.rs` (each step). `cargo test` also draws every page into
+  `app/target/screens/`. The parser relies on Ansible's task headers and on the
+  task names in `roles/common/tasks/ask.yml`.
 - `roles/facts`: runs first; detects hardware from `lspci -k`, `lsusb`,
   chassis type and DMI vendor, and sets `has_nvidia`, `has_amd_dgpu`,
   `has_mt7922`, `has_logitech`, `is_asus_laptop`, `is_kde`,

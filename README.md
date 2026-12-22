@@ -14,6 +14,20 @@ This repo only handles the **system-level** setup. Personal dotfiles (shell, ter
 
 ## Usage
 
+### The app
+
+A window where you pick what you want, see what will change, and watch it happen. It needs Rust to build for now (`sudo dnf install cargo`); a ready-made package is planned.
+
+```bash
+git clone https://github.com/nullscry/haberdasher.git
+cd haberdasher/app
+cargo run --release
+```
+
+It is safe to open again later: add apps, take back a tweak, or continue after a failed installation. It doesn't uninstall apps, except the KDE ones you tick under "Clean up".
+
+### The terminal
+
 ```bash
 git clone https://github.com/nullscry/haberdasher.git
 cd haberdasher
@@ -40,6 +54,7 @@ Driver installs and kernel command-line changes always show what they will do an
 | --- | --- |
 | `site.yml` | The playbook: the list of roles and when each runs |
 | `group_vars/all.yml` | Settings and package lists (dnf, Flatpak, uv tools, ...) for every machine |
+| `app/` | The app; `app/catalog.toml` has the names, groups and presets it shows |
 | `inventory.yml` | The default inventory: one `generic` machine |
 | `examples/private/` | A starting point for your own machines' settings (see below) |
 | `roles/<name>/` | One part of the setup: `tasks/`, plus the `files/` it installs |
@@ -108,6 +123,7 @@ Contributions are welcome! Fork the repo, make a branch and open a Pull Request.
 - Keep tasks idempotent: a second run should report no changes.
 - Detect hardware instead of adding per-machine branches.
 - Comment why a tweak exists, not just what it does.
+- New packages and steps also go in `app/catalog.toml`, with a name and a short description (`cargo test` in `app/` checks it).
 - Run `ansible-lint` and `./bootstrap.sh --check --diff` before submitting.
 
 ## Security

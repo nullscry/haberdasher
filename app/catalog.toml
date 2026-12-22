@@ -1,0 +1,522 @@
+# What the app shows. `items` are entries of the lists in ../group_vars/all.yml
+# (or opt-in settings there); every one of them has to be here (`cargo test`).
+#
+# presets: basics (always preselected), gaming, developer, creator; without any,
+#   only Everything selects it; "never" = only by hand.
+# needs: hidden without nvidia, amd, logitech, asus or kde.
+# parent: only available together with that entry of the same group.
+# undo: unticking it once applied takes it back (undo_steps).
+
+[[group]]
+name = "Essentials"
+about = "Makes everything work: drivers and video playback"
+
+[[group.entry]]
+name = "NVIDIA driver"
+items = ["nvidia"]
+about = "Full speed for your graphics card"
+presets = ["basics"]
+needs = "nvidia"
+
+[[group.entry]]
+name = "Video and audio formats"
+items = ["codecs"]
+about = "Play and record nearly everything, with hardware acceleration"
+presets = ["basics"]
+
+[[group.entry]]
+name = "Logitech button remap"
+items = ["logiops"]
+about = "Makes the MX Vertical's top button usable"
+needs = "logitech"
+
+[[group.entry]]
+name = "RAR archives"
+items = ["unrar"]
+about = "Open .rar files"
+presets = ["basics"]
+
+[[group.entry]]
+name = "Radeon control panel"
+items = ["lact"]
+about = "Fan curve, power limit and undervolting (LACT), plus a GPU monitor"
+presets = ["basics"]
+needs = "amd"
+
+[[group.entry]]
+name = "ASUS laptop controls"
+items = ["asusctl"]
+about = "Performance profiles, fan curve and keyboard lights"
+presets = ["basics"]
+needs = "asus"
+
+[[group.entry]]
+name = "Radeon overclocking"
+items = ["amd_overdrive"]
+about = "Lets LACT change clocks and voltage. Changes a kernel setting, and bug reports to kernel developers may be refused"
+presets = ["never"]
+needs = "amd"
+parent = "Radeon control panel"
+
+[[group]]
+name = "Play games"
+about = "Steam, Windows games, controllers and tweaks"
+tweaks = "Gaming tweaks"
+
+[[group.entry]]
+name = "Steam"
+items = ["steam", "steam-devices"]
+about = "Game store and launcher, with controller support"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "MangoHud"
+items = ["mangohud", "mangohud.i686"]
+about = "Frame rate and temperatures on screen while you play"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Gamescope"
+items = ["gamescope"]
+about = "Scaling and frame limits, as on the Steam Deck"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Windows programs"
+items = ["wine", "wine-mono", "winetricks"]
+about = "Run Windows software outside Steam (Wine)"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Protontricks"
+items = ["protontricks"]
+about = "Fixes for stubborn Windows games in Steam"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Sunshine"
+items = ["sunshine"]
+about = "Stream your games to a TV, tablet or handheld"
+
+[[group.entry]]
+name = "AntiMicroX"
+items = ["antimicrox"]
+about = "Use a controller as keyboard and mouse, for games without controller support"
+
+[[group.entry]]
+name = "vkBasalt"
+items = ["vkBasalt"]
+about = "Sharpening and color filters; you turn it on per game"
+
+[[group.entry]]
+name = "ntsync"
+items = ["ntsync"]
+about = "Faster syncing between a Windows game's threads; can raise frame rates in CPU-heavy games"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "No split-lock slowdown"
+items = ["split-lock-off"]
+about = "Linux slows down programs that lock memory in a certain way. Some Windows games do, and stutter"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "Bluetooth controller fix"
+items = ["bluetooth-ertm-off"]
+about = "For PS4-style controllers that disconnect a second after pairing"
+presets = ["gaming"]
+undo = true
+
+[[group.entry]]
+name = "Newest DLSS"
+items = ["dlss-update"]
+about = "Games use the DLSS version from your NVIDIA driver instead of the older one they shipped with"
+presets = ["gaming"]
+needs = "nvidia"
+undo = true
+
+[[group.entry]]
+name = "Shared Proton folder"
+items = ["steam-heroic-proton"]
+about = "Proton versions you download in Heroic also show up in Steam"
+presets = ["gaming"]
+undo = true
+
+[[group]]
+name = "Retro and emulation"
+about = "Players for older games. No games are included"
+
+[[group.entry]]
+name = "Snes9x"
+items = ["snes9x-gtk"]
+about = "Super Nintendo emulator; bring your own game files"
+
+[[group.entry]]
+name = "EasyRPG Player"
+items = ["easyrpg-player", "liblcf-tools"]
+about = "Plays games made with RPG Maker 2000 and 2003"
+
+[[group]]
+name = "Browse and chat"
+about = "Web, email and messaging"
+
+[[group.entry]]
+name = "Chromium"
+items = ["chromium"]
+about = "Web browser"
+
+[[group.entry]]
+name = "Thunderbird"
+items = ["thunderbird"]
+about = "Email and calendar"
+
+[[group.entry]]
+name = "Discord"
+items = ["com.discordapp.Discord"]
+about = "Voice, video and text chat"
+presets = ["gaming"]
+
+[[group.entry]]
+name = "Tor Browser"
+items = ["torbrowser-launcher"]
+about = "Private browsing"
+
+[[group.entry]]
+name = "qBittorrent"
+items = ["qbittorrent"]
+about = "Torrent downloads"
+
+[[group]]
+name = "Watch and listen"
+about = "Video, music and better sound"
+
+[[group.entry]]
+name = "VLC"
+items = ["vlc"]
+about = "Plays almost any video"
+presets = ["basics"]
+
+[[group.entry]]
+name = "Spotify"
+items = ["com.spotify.Client"]
+about = "Music streaming"
+
+[[group.entry]]
+name = "Spotify themes"
+items = ["spicetify"]
+about = "Change how Spotify looks (Spicetify)"
+parent = "Spotify"
+
+[[group.entry]]
+name = "Jellyfin"
+items = ["org.jellyfin.JellyfinDesktop"]
+about = "Watch from your own media server"
+
+[[group.entry]]
+name = "Clementine"
+items = ["clementine"]
+about = "Player for your own music files"
+
+[[group.entry]]
+name = "Easy Effects"
+items = ["easyeffects"]
+about = "Equalizer and noise reduction for speakers and microphones"
+
+[[group.entry]]
+name = "Blanket"
+items = ["com.rafaelmardojai.Blanket"]
+about = "Background sounds for focus: rain, waves, cafés"
+
+[[group.entry]]
+name = "Music file tagging"
+items = ["picard", "kid3", "beets", "chromaprint-tools", "python3-acoustid"]
+about = "Fix names, covers and folders (Picard, Kid3, beets)"
+
+[[group]]
+name = "Office and files"
+about = "Documents, books, notes and syncing"
+
+[[group.entry]]
+name = "LibreOffice"
+items = ["libreoffice"]
+about = "Documents, spreadsheets and slides"
+
+[[group.entry]]
+name = "Kate"
+items = ["kate"]
+about = "Text editor"
+
+[[group.entry]]
+name = "FocusWriter"
+items = ["focuswriter"]
+about = "Writing without distractions"
+
+[[group.entry]]
+name = "Calibre"
+items = ["calibre"]
+about = "E-book library"
+
+[[group.entry]]
+name = "PDF Arranger"
+items = ["pdfarranger"]
+about = "Merge, split and reorder PDFs"
+
+[[group.entry]]
+name = "Syncthing"
+items = ["syncthing"]
+about = "Keep folders in sync between devices"
+
+[[group.entry]]
+name = "Google Drive"
+items = ["kio-gdrive"]
+about = "Your Drive inside the file manager"
+needs = "kde"
+
+[[group.entry]]
+name = "AppImage manager"
+items = ["it.mijorus.gearlever"]
+about = "Install and update AppImages (Gear Lever)"
+
+[[group]]
+name = "Make things"
+about = "Music, art and game making"
+
+[[group.entry]]
+name = "Krita"
+items = ["krita"]
+about = "Digital painting"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Inkscape"
+items = ["inkscape"]
+about = "Vector graphics and logos"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Drawing tablets"
+items = ["opentabletdriver"]
+about = "Driver for many pen tablets (OpenTabletDriver)"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Audacity"
+items = ["audacity"]
+about = "Record and edit audio"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Ardour"
+items = ["ardour8"]
+about = "Full recording studio"
+presets = ["creator"]
+
+[[group.entry]]
+name = "LMMS"
+items = ["lmms", "fluidsynth"]
+about = "Make beats and songs"
+presets = ["creator"]
+
+[[group.entry]]
+name = "Godot"
+items = ["godot"]
+about = "Make 2D and 3D games"
+presets = ["creator"]
+
+[[group]]
+name = "Write code"
+about = "Languages, editors and containers"
+
+[[group.entry]]
+name = "Zed"
+items = ["zed"]
+about = "Fast code editor"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Python"
+items = ["uv", "ruff", "basedpyright", "pre-commit"]
+about = "uv, plus linting and type checking"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Rust"
+items = ["rustup"]
+about = "Compiler and tools"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Node.js"
+items = ["nodejs{{ nodejs_major }}-bin", "nodejs{{ nodejs_major }}-npm-bin"]
+about = "JavaScript, with npm"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Go"
+items = ["golang"]
+about = "Compiler and tools"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Containers"
+items = ["podman"]
+about = "Podman, compatible with Docker images"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Android tools"
+items = ["android-tools"]
+about = "adb and fastboot"
+
+[[group.entry]]
+name = "Build for Windows"
+items = ["mingw32-gcc", "mingw64-gcc"]
+about = "C and C++ cross-compilers"
+
+[[group.entry]]
+name = "Ansible checker"
+items = ["python3-ansible-lint"]
+about = "For working on haberdasher itself"
+
+[[group.entry]]
+name = "Stow"
+items = ["stow"]
+about = "Manage your dotfiles"
+
+[[group.entry]]
+name = "SSH password dialog"
+items = ["ksshaskpass"]
+about = "Remembers SSH passphrases in KWallet"
+needs = "kde"
+
+[[group.entry]]
+name = "Ollama"
+items = ["with_ollama"]
+about = "Run AI language models on your own computer"
+presets = ["never"]
+
+[[group.entry]]
+name = "SSH server"
+items = ["enable_sshd"]
+about = "Lets you log in to this computer over the network"
+presets = ["never"]
+
+[[group]]
+name = "Terminal"
+about = "A nicer command line"
+
+[[group.entry]]
+name = "Kitty"
+items = ["kitty"]
+about = "Fast terminal; also becomes KDE's default one"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Prompt with icons"
+items = ["starship", "nerd-font"]
+about = "Shows git and language info (Starship)"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Everyday tools"
+items = ["ripgrep", "lsd", "btop"]
+about = "Faster search, nicer listings, system monitor"
+presets = ["developer"]
+
+[[group.entry]]
+name = "tmux"
+items = ["tmux"]
+about = "Several terminals in one"
+presets = ["developer"]
+
+[[group.entry]]
+name = "Vim"
+items = ["vim-enhanced"]
+about = "Text editor"
+presets = ["developer"]
+
+[[group]]
+name = "Troubleshooting"
+about = "Look under the hood when something misbehaves"
+
+[[group.entry]]
+name = "Network diagnostics"
+items = ["mtr", "tcpdump"]
+about = "Trace routes and capture traffic"
+
+[[group.entry]]
+name = "Hardware diagnostics"
+items = ["evtest", "vulkan-tools", "compsize"]
+about = "Inspect input devices, graphics and disk compression"
+
+[[group]]
+name = "Privacy and backup"
+about = "Passwords, encrypted DNS and backups"
+
+[[group.entry]]
+name = "KeePassXC"
+items = ["keepassxc"]
+about = "Passwords in a file you own"
+
+[[group.entry]]
+name = "Bitwarden"
+items = ["com.bitwarden.desktop"]
+about = "Passwords synced between devices"
+
+[[group.entry]]
+name = "Encrypted DNS"
+items = ["quad9-dns"]
+about = "Hides the sites you look up from your provider (Quad9)"
+undo = true
+
+[[group.entry]]
+name = "Backups"
+items = ["restic"]
+about = "Encrypted backups from the terminal (restic)"
+
+[[group.entry]]
+name = "Virus scanner"
+items = ["clamav", "clamav-freshclam"]
+about = "Scan files yourself; updates daily (ClamAV)"
+
+[[group]]
+name = "Remove KDE apps"
+about = "Uninstall KDE apps you don't need. Leave these empty to keep everything"
+cleanup = true
+
+[[group.entry]]
+name = "Mail, calendar and contacts"
+items = ["kmail", "kontact", "korganizer", "kaddressbook", "kalendarac", "kdepim-addons"]
+about = "KMail, Kontact, KOrganizer and their background services"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "Discover"
+items = ["plasma-discover", "plasma-discover-notifier"]
+about = "Software store and update notices; you'd update from the terminal"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "Games"
+items = ["kmahjongg", "kmines", "kpat"]
+about = "Mahjongg, Mines and Patience"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "Media players"
+items = ["elisa-player", "dragon"]
+about = "Elisa and Dragon Player"
+presets = ["never"]
+needs = "kde"
+
+[[group.entry]]
+name = "KWrite"
+items = ["kwrite"]
+about = "Simple text editor"
+presets = ["never"]
+needs = "kde"
