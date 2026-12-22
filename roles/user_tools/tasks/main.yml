@@ -79,16 +79,24 @@
 
 # Spicetify themes the Spotify Flatpak; the theme/config is in dotfiles
 # (~/.config/spicetify) and re-applied by `spicetify-reapply` after each
-# Spotify update. The installers' auto-apply may no-op on a fresh Flatpak
-# (Spotify never launched), so their exit status is ignored.
+# Spotify update. The CLI's installer ends with a question that fails without a
+# terminal, so what counts is whether the program is there. It also writes a log
+# to the current folder, which the user can't do in /usr/share/haberdasher.
 - name: Spicetify CLI
-  ansible.builtin.shell: set -o pipefail && curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh
+  ansible.builtin.shell: |
+    set -o pipefail
+    work=$(mktemp -d) && cd "$work" || exit 1
+    curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh || test -x "$HOME/.spicetify/spicetify"
+    status=$?
+    rm -rf "$work"
+    exit $status
   args:
     executable: /bin/bash
     creates: "{{ target_home }}/.spicetify/spicetify"
-  failed_when: false
   when: "'spicetify' in steps and 'com.spotify.Client' in flatpak_apps"
 
+# Its auto-apply may no-op on a fresh Flatpak (Spotify never launched), so its
+# exit status is ignored.
 - name: Spicetify Marketplace
   ansible.builtin.shell: |
     set -o pipefail
