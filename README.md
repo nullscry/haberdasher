@@ -21,6 +21,13 @@ This repo only handles the **system-level** setup. Personal dotfiles (shell, ter
 
 A window where you pick what you want, see what will change, and watch it happen.
 
+![Choosing what to install, with the Gaming preset](docs/screenshots/choose.png)
+
+| | |
+| --- | --- |
+| ![Welcome page with the presets](docs/screenshots/welcome.png) | ![Review page](docs/screenshots/review.png) |
+| ![Installing, with a question about the NVIDIA driver](docs/screenshots/question.png) | ![List of what changed](docs/screenshots/finish.png) |
+
 ```bash
 sudo dnf copr enable nullscry/haberdasher
 sudo dnf install haberdasher

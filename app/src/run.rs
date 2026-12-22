@@ -299,9 +299,9 @@ Changed: {"role": "apps", "task": "Applications and tools (RPM)", "details": {"I
 TASK [gpu_nvidia : Something] ****
 TASK [common : NVIDIA driver: install] ****
 Changed: {"role": "common", "task": "NVIDIA driver: install", "details": {"Installed": ["akmod-nvidia"]}}
-Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/50-a.rules"]}}
-Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/61-b.rules"]}}
-Changed: {"role": "system_update", "task": "Upgrade all RPMs", "details": {"Installed": ["kernel"], "Updated": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]}}
+Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/50-usb-ethernet-autosuspend.rules"]}}
+Changed: {"role": "hardware", "task": "udev rules", "details": {"File": ["/etc/udev/rules.d/61-drm-gpu-names.rules"]}}
+Changed: {"role": "system_update", "task": "Upgrade all RPMs", "details": {"Installed": ["kernel"], "Updated": ["bash", "curl", "firefox", "glibc", "mesa-dri-drivers", "openssl-libs", "pipewire", "sudo", "systemd", "vim-minimal"]}}
 generic : ok=9 changed=4 unreachable=0 failed=0"#;
 
     fn read(text: &str) -> Progress {
